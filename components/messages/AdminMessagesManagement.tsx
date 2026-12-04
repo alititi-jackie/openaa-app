@@ -248,7 +248,7 @@ function UserContactCard({ user }: { user: AdminUserSummary }) {
       <div className="mt-3 grid grid-cols-2 gap-2">
         <UserDetails user={user} variant="cardAction" />
         <details className="min-w-0 open:col-span-2">
-          <summary className={`${contactCardActionClassName} cursor-pointer bg-slate-950 text-white`}>联系用户</summary>
+          <summary className={`${contactCardActionClassName} cursor-pointer bg-white text-blue-700 ring-1 ring-slate-200`}>联系用户</summary>
           <AdminActionForm action={contactUserFromMessages} submitLabel="发送" className="mt-3 space-y-3">
             <input type="hidden" name="user_id" value={user.id} />
             <AdminTextInput label="标题" name="title" defaultValue="OpenAA 管理员联系你" required />
