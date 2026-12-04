@@ -75,12 +75,14 @@ export type AdminMessagesData = {
     totals: Record<ReportStatusTab, number>;
     items: AdminMessageReport[];
     settings: ReportLimitSettings;
+    q: string;
   };
   feedback: {
     activeStatus: FeedbackStatusTab;
     activeType: SupportTicketType | "all";
     totals: Record<FeedbackStatusTab, number>;
     items: AdminFeedbackItem[];
+    q: string;
   };
   contactUsers: {
     q: string;
@@ -159,40 +161,48 @@ export async function getAdminMessagesData({
   feedbackType = "all",
   q = "",
   contactPage = 1,
+  reportQ = "",
+  feedbackQ = "",
 }: {
   reportStatus?: ReportStatusTab;
   feedbackStatus?: FeedbackStatusTab;
   feedbackType?: SupportTicketType | "all";
   q?: string;
   contactPage?: number;
+  reportQ?: string;
+  feedbackQ?: string;
 } = {}): Promise<AdminMessagesData> {
   if (!(await hasAdminModule("messages"))) {
-    return emptyResult("forbidden", reportStatus, feedbackStatus, feedbackType, q);
+    return emptyResult("forbidden", reportStatus, feedbackStatus, feedbackType, q, reportQ, feedbackQ);
   }
 
   let supabase: ReturnType<typeof createSupabaseAdminClient>;
   try {
     supabase = createSupabaseAdminClient();
   } catch {
-    return emptyResult("missing_config", reportStatus, feedbackStatus, feedbackType, q, "Supabase service role 环境变量未配置。");
+    return emptyResult("missing_config", reportStatus, feedbackStatus, feedbackType, q, "Supabase service role 环境变量未配置。", reportQ, feedbackQ);
   }
 
   const [reports, feedback, contactUsers, reportSettings] = await Promise.all([
-    readReports(supabase, reportStatus),
-    readFeedback(supabase, feedbackStatus, feedbackType),
+    readReports(supabase, reportStatus, reportQ),
+    readFeedback(supabase, feedbackStatus, feedbackType, feedbackQ),
     searchUsers(supabase, q, contactPage),
     readReportLimitSettings(supabase),
   ]);
 
   return {
     state: "ready",
-    reports: { ...reports, settings: reportSettings },
-    feedback,
+    reports: { ...reports, settings: reportSettings, q: reportQ },
+    feedback: { ...feedback, q: feedbackQ },
     contactUsers: { q, mode: q.trim().length >= 2 ? "search" : "recent", users: contactUsers.users, totalCount: contactUsers.totalCount, page: contactUsers.page, pageCount: contactUsers.pageCount },
   };
 }
 
-async function readReports(supabase: ReturnType<typeof createSupabaseAdminClient>, activeStatus: ReportStatusTab) {
+function sanitizeKeyword(value: string) {
+  return value.trim().replace(/[%_,()]/g, "").slice(0, 80);
+}
+
+async function readReports(supabase: ReturnType<typeof createSupabaseAdminClient>, activeStatus: ReportStatusTab, reportQ = "") {
   const [openCount, resolvedCount, deletedCount] = await Promise.all([
     countReports(supabase, "open"),
     countReports(supabase, "resolved"),
@@ -213,6 +223,16 @@ async function readReports(supabase: ReturnType<typeof createSupabaseAdminClient
     query = query.is("deleted_at", null).in("status", ["open", "in_review"]);
   }
 
+  const keyword = sanitizeKeyword(reportQ);
+  if (keyword) {
+    const filters = [`detail.ilike.%${keyword}%`, `contact_info.ilike.%${keyword}%`];
+    const matchedReasons = (Object.entries(REPORT_REASON_LABELS) as Array<[ReportReason, string]>)
+      .filter(([, label]) => label.includes(keyword))
+      .map(([code]) => code);
+    if (matchedReasons.length > 0) filters.push(`reason.in.(${matchedReasons.join(",")})`);
+    query = query.or(filters.join(","));
+  }
+
   const { data } = await query;
   const rows = (data ?? []) as unknown as RawReport[];
   const userIds = rows.flatMap((row) => {
@@ -228,7 +248,7 @@ async function readReports(supabase: ReturnType<typeof createSupabaseAdminClient
   };
 }
 
-async function readFeedback(supabase: ReturnType<typeof createSupabaseAdminClient>, activeStatus: FeedbackStatusTab, activeType: SupportTicketType | "all") {
+async function readFeedback(supabase: ReturnType<typeof createSupabaseAdminClient>, activeStatus: FeedbackStatusTab, activeType: SupportTicketType | "all", feedbackQ = "") {
   const [newCount, viewedCount, deletedCount] = await Promise.all([
     countFeedback(supabase, "new"),
     countFeedback(supabase, "viewed"),
@@ -247,6 +267,11 @@ async function readFeedback(supabase: ReturnType<typeof createSupabaseAdminClien
     query = query.is("deleted_at", null).eq("status", activeStatus);
   }
   if (activeType !== "all") query = query.eq("type", activeType);
+
+  const keyword = sanitizeKeyword(feedbackQ);
+  if (keyword) {
+    query = query.or(`content.ilike.%${keyword}%,ticket_no.ilike.%${keyword}%,contact_info.ilike.%${keyword}%`);
+  }
 
   const { data } = await query;
   const rows = (data ?? []) as RawFeedback[];
@@ -402,12 +427,14 @@ function emptyResult(
   feedbackType: SupportTicketType | "all",
   q: string,
   error?: string,
+  reportQ = "",
+  feedbackQ = "",
 ): AdminMessagesData {
   return {
     state,
     error,
-    reports: { activeStatus: reportStatus, totals: emptyTotals, items: [], settings: DEFAULT_REPORT_LIMIT_SETTINGS },
-    feedback: { activeStatus: feedbackStatus, activeType: feedbackType, totals: emptyFeedbackTotals, items: [] },
+    reports: { activeStatus: reportStatus, totals: emptyTotals, items: [], settings: DEFAULT_REPORT_LIMIT_SETTINGS, q: reportQ },
+    feedback: { activeStatus: feedbackStatus, activeType: feedbackType, totals: emptyFeedbackTotals, items: [], q: feedbackQ },
     contactUsers: { q, mode: q.trim().length >= 2 ? "search" : "recent", users: [], totalCount: 0, page: 1, pageCount: 1 },
   };
 }

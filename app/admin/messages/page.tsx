@@ -28,6 +28,8 @@ type AdminMessagesPageProps = {
     feedbackType?: string;
     q?: string;
     userPage?: string;
+    reportQ?: string;
+    feedbackQ?: string;
   }>;
 };
 
@@ -55,6 +57,8 @@ export default function AdminMessagesPage({ searchParams }: AdminMessagesPagePro
           feedbackType: normalizeFeedbackType(params?.feedbackType),
           q: params?.q ?? "",
           contactPage: normalizePage(params?.userPage),
+          reportQ: params?.reportQ ?? "",
+          feedbackQ: params?.feedbackQ ?? "",
         });
 
         return (

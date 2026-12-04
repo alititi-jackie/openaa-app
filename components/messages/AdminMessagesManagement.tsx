@@ -46,17 +46,29 @@ function PendingTabCount({ value, activeTab }: { value: number; activeTab: boole
 }
 
 export function ReportsPanel({ data }: { data: AdminMessagesData["reports"] }) {
+  const searching = data.q.trim().length > 0;
   return (
     <div className="space-y-4">
       <ReportLimitSettingsPanel settings={data.settings} />
+      <form action="/admin/messages" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <input type="hidden" name="tab" value="reports" />
+        <input type="hidden" name="reportStatus" value={data.activeStatus} />
+        <input name="reportQ" defaultValue={data.q} placeholder="搜索举报说明、联系方式或原因（如：诈骗）" className="min-h-11 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-900 outline-none focus:border-blue-500" />
+        <AdminActionButton type="submit" variant="dark" className={filterSubmitButtonClassName}>搜索</AdminActionButton>
+      </form>
+      {searching ? (
+        <p className="text-sm font-black text-slate-700">
+          搜索「{data.q}」的结果 · <a href={`/admin/messages?tab=reports&reportStatus=${data.activeStatus}`} className="text-blue-700 underline">清除搜索</a>
+        </p>
+      ) : null}
       <StatusTabs
-        baseHref="/admin/messages?tab=reports"
+        baseHref={`/admin/messages?tab=reports${searching ? `&reportQ=${encodeURIComponent(data.q)}` : ""}`}
         active={data.activeStatus}
         tabs={reportTabs.map((tab) => ({ ...tab, count: data.totals[tab.value] }))}
         paramName="reportStatus"
       />
       {data.items.length === 0 ? (
-        <EmptyLine text="暂无举报记录。" />
+        <EmptyLine text={searching ? "没有符合的举报记录。" : "暂无举报记录。"} />
       ) : (
         <div className="space-y-3">
           {data.items.map((report) => (
@@ -87,11 +99,13 @@ function ReportLimitSettingsPanel({ settings }: { settings: AdminMessagesData["r
 }
 
 export function FeedbackPanel({ data }: { data: AdminMessagesData["feedback"] }) {
+  const searching = data.q.trim().length > 0;
   return (
     <div className="space-y-4">
-      <form action="/admin/messages" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+      <form action="/admin/messages" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,220px)_auto]">
         <input type="hidden" name="tab" value="feedback" />
         <input type="hidden" name="feedbackStatus" value={data.activeStatus} />
+        <input name="feedbackQ" defaultValue={data.q} placeholder="搜索反馈正文、编号或联系方式" className="min-h-11 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-900 outline-none focus:border-blue-500" />
         <select name="feedbackType" defaultValue={data.activeType} className="min-h-11 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-900 outline-none focus:border-blue-500">
           <option value="all">全部反馈类型</option>
           {supportTicketTypeOptions.map((option) => (
@@ -100,14 +114,19 @@ export function FeedbackPanel({ data }: { data: AdminMessagesData["feedback"] })
         </select>
         <AdminActionButton type="submit" variant="dark" className={filterSubmitButtonClassName}>筛选</AdminActionButton>
       </form>
+      {searching ? (
+        <p className="text-sm font-black text-slate-700">
+          搜索「{data.q}」的结果 · <a href={`/admin/messages?tab=feedback&feedbackStatus=${data.activeStatus}`} className="text-blue-700 underline">清除搜索</a>
+        </p>
+      ) : null}
       <StatusTabs
-        baseHref={`/admin/messages?tab=feedback${data.activeType !== "all" ? `&feedbackType=${data.activeType}` : ""}`}
+        baseHref={`/admin/messages?tab=feedback${data.activeType !== "all" ? `&feedbackType=${data.activeType}` : ""}${searching ? `&feedbackQ=${encodeURIComponent(data.q)}` : ""}`}
         active={data.activeStatus}
         tabs={feedbackTabs.map((tab) => ({ ...tab, count: data.totals[tab.value] }))}
         paramName="feedbackStatus"
       />
       {data.items.length === 0 ? (
-        <EmptyLine text="暂无线索与建议。" />
+        <EmptyLine text={searching ? "没有符合的线索与建议。" : "暂无线索与建议。"} />
       ) : (
         <div className="space-y-3">
           {data.items.map((item) => (
