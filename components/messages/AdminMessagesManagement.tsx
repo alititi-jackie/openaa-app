@@ -147,7 +147,7 @@ function ReportCard({ report }: { report: AdminMessageReport }) {
           <span className={`rounded-full px-2.5 py-1 text-xs font-black ${isOpen ? "bg-amber-50 text-amber-700" : report.status === "deleted" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>
             {isOpen ? "未处理" : report.status === "deleted" ? "已删除" : "已处理"}
           </span>
-          <span className="rounded-full bg-white px-2.5 py-1 text-xs font-black text-slate-700">{report.reasonLabel}</span>
+          <span className="rounded-full bg-white px-2.5 py-1 text-xs font-black text-slate-700">举报原因：{report.reasonLabel}</span>
           {report.postAction ? <span className="rounded-full bg-white px-2.5 py-1 text-xs font-black text-slate-700">处理结果：{reportActionLabel(report.postAction)}</span> : null}
         </div>
         <p className="mt-2 text-sm font-bold text-slate-600">{report.postTypeLabel} · {report.postStatusLabel}</p>
@@ -283,13 +283,13 @@ function ReportResultDetails({ report }: { report: AdminMessageReport }) {
         <span>处理时间：{report.resolvedAt ? formatDateTime(report.resolvedAt) : "未记录"}</span>
         {report.adminMessageEditable ? (
           <div className="rounded-xl bg-slate-50 p-3">
-            <p className="font-black text-slate-700">通知作者内容</p>
+            <p className="font-black text-slate-700">通知作者内容{report.notifyAuthor ? "" : "（未发送）"}</p>
             <p className="mt-1 whitespace-pre-wrap">{report.adminMessageEditable}</p>
           </div>
         ) : null}
         {report.adminMessageFixed ? (
           <div className="rounded-xl bg-slate-50 p-3">
-            <p className="font-black text-slate-700">固定处理内容</p>
+            <p className="font-black text-slate-700">固定处理内容{report.notifyAuthor ? "" : "（未发送）"}</p>
             <p className="mt-1 whitespace-pre-wrap">{report.adminMessageFixed}</p>
           </div>
         ) : null}
