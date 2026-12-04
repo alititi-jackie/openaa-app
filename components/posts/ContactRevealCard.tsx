@@ -87,7 +87,7 @@ export function ContactRevealCard({ postId, compact = false, defaultRevealed = f
 
       {contact ? (
         <div className="space-y-3">
-          {compact ? <h2 className="text-sm font-semibold text-gray-700">{heading || "联系招聘方"}</h2> : null}
+          {compact ? <h2 className="text-sm font-semibold text-gray-700">{heading || "联系方式"}</h2> : null}
           {hasContact ? (
             <>
               <div className="space-y-1.5 text-sm text-gray-700">
