@@ -211,8 +211,8 @@ function AdminEntryCard({ entry, messageCounts }: { entry: AdminModule; messageC
           </div>
           {messageCounts ? (
             <div className="mt-2 flex flex-wrap gap-2 border-t border-slate-100 pt-2 sm:mt-3 sm:pt-3">
-              <PendingCountBadge label="举报" value={messageCounts.reports} />
-              <PendingCountBadge label="线索与建议" value={messageCounts.feedback} />
+              <PendingCountBadge label="举报（待处理）" value={messageCounts.reports} />
+              <PendingCountBadge label="线索与建议（待处理）" value={messageCounts.feedback} />
             </div>
           ) : null}
         </div>

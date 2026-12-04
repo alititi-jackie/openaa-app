@@ -28,8 +28,8 @@ const filterSubmitButtonClassName = "min-h-11 rounded-xl px-4 py-2 text-sm font-
 
 export function AdminMessageTabs({ active, counts }: { active: MessageTab; counts?: { reports: number; feedback: number } }) {
   const tabs: Array<{ value: MessageTab; label: string; href: string; count?: number }> = [
-    { value: "reports", label: "举报", href: "/admin/messages?tab=reports", count: counts?.reports ?? 0 },
-    { value: "feedback", label: "线索与建议", href: "/admin/messages?tab=feedback", count: counts?.feedback ?? 0 },
+    { value: "reports", label: "举报（待处理）", href: "/admin/messages?tab=reports", count: counts?.reports ?? 0 },
+    { value: "feedback", label: "线索与建议（待处理）", href: "/admin/messages?tab=feedback", count: counts?.feedback ?? 0 },
     { value: "contact-users", label: "联系用户", href: "/admin/messages?tab=contact-users" },
   ];
   return <AdminStatusTabs tabs={tabs} activeValue={active} ariaLabel="消息中心分类" variant="dark" renderCount={(value, activeTab) => <PendingTabCount value={value} activeTab={activeTab} />} />;
