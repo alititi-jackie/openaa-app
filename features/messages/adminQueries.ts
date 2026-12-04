@@ -83,6 +83,9 @@ export type AdminMessagesData = {
     q: string;
     mode: "recent" | "search";
     users: AdminContactUser[];
+    totalCount: number;
+    page: number;
+    pageCount: number;
   };
 };
 
@@ -149,11 +152,13 @@ export async function getAdminMessagesData({
   feedbackStatus = "new",
   feedbackType = "all",
   q = "",
+  contactPage = 1,
 }: {
   reportStatus?: ReportStatusTab;
   feedbackStatus?: FeedbackStatusTab;
   feedbackType?: SupportTicketType | "all";
   q?: string;
+  contactPage?: number;
 } = {}): Promise<AdminMessagesData> {
   if (!(await hasAdminModule("messages"))) {
     return emptyResult("forbidden", reportStatus, feedbackStatus, feedbackType, q);
@@ -169,7 +174,7 @@ export async function getAdminMessagesData({
   const [reports, feedback, contactUsers, reportSettings] = await Promise.all([
     readReports(supabase, reportStatus),
     readFeedback(supabase, feedbackStatus, feedbackType),
-    searchUsers(supabase, q),
+    searchUsers(supabase, q, contactPage),
     readReportLimitSettings(supabase),
   ]);
 
@@ -177,7 +182,7 @@ export async function getAdminMessagesData({
     state: "ready",
     reports: { ...reports, settings: reportSettings },
     feedback,
-    contactUsers: { q, mode: q.trim().length >= 2 ? "search" : "recent", users: contactUsers },
+    contactUsers: { q, mode: q.trim().length >= 2 ? "search" : "recent", users: contactUsers.users, totalCount: contactUsers.totalCount, page: contactUsers.page, pageCount: contactUsers.pageCount },
   };
 }
 
@@ -249,16 +254,23 @@ async function readFeedback(supabase: ReturnType<typeof createSupabaseAdminClien
   };
 }
 
-async function searchUsers(supabase: ReturnType<typeof createSupabaseAdminClient>, q: string) {
+const CONTACT_USERS_PAGE_SIZE = 20;
+
+async function searchUsers(supabase: ReturnType<typeof createSupabaseAdminClient>, q: string, requestedPage = 1) {
   const keyword = q.trim().replace(/[%_,]/g, "").slice(0, 80);
   if (keyword.length < 2) {
+    const { count } = await supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "active");
+    const totalCount = count ?? 0;
+    const pageCount = Math.max(1, Math.ceil(totalCount / CONTACT_USERS_PAGE_SIZE));
+    const page = Math.min(Math.max(1, requestedPage), pageCount);
+    const from = (page - 1) * CONTACT_USERS_PAGE_SIZE;
     const { data } = await supabase
       .from("profiles")
       .select("id,nickname,email,phone,wechat_id,whatsapp,status,created_at")
       .eq("status", "active")
       .order("created_at", { ascending: false })
-      .limit(50);
-    return ((data ?? []) as RawProfile[]).map(mapProfile);
+      .range(from, from + CONTACT_USERS_PAGE_SIZE - 1);
+    return { users: ((data ?? []) as RawProfile[]).map(mapProfile), totalCount, page, pageCount };
   }
 
   let query = supabase.from("profiles").select("id,nickname,email,phone,wechat_id,whatsapp,status").eq("status", "active").limit(20);
@@ -267,7 +279,8 @@ async function searchUsers(supabase: ReturnType<typeof createSupabaseAdminClient
   query = query.or(filters.join(","));
 
   const { data } = await query;
-  return ((data ?? []) as RawProfile[]).map(mapProfile);
+  const users = ((data ?? []) as RawProfile[]).map(mapProfile);
+  return { users, totalCount: users.length, page: 1, pageCount: 1 };
 }
 
 async function countReports(supabase: ReturnType<typeof createSupabaseAdminClient>, status: ReportStatusTab) {
@@ -386,7 +399,7 @@ function emptyResult(
     error,
     reports: { activeStatus: reportStatus, totals: emptyTotals, items: [], settings: DEFAULT_REPORT_LIMIT_SETTINGS },
     feedback: { activeStatus: feedbackStatus, activeType: feedbackType, totals: emptyFeedbackTotals, items: [] },
-    contactUsers: { q, mode: q.trim().length >= 2 ? "search" : "recent", users: [] },
+    contactUsers: { q, mode: q.trim().length >= 2 ? "search" : "recent", users: [], totalCount: 0, page: 1, pageCount: 1 },
   };
 }
 

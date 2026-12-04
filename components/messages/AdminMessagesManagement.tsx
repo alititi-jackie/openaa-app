@@ -2,6 +2,7 @@ import { AdminActionButton, adminActionButtonClassName } from "@/components/admi
 import { AdminActionForm, AdminCheckbox, AdminSelect, AdminTextInput, AdminTextarea } from "@/components/admin/AdminActionForm";
 import { AdminCollapsibleCard } from "@/components/admin/AdminCollapsibleCard";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
+import { AdminPagination } from "@/components/admin/AdminPagination";
 import { AdminStatusTabs } from "@/components/admin/AdminStatusTabs";
 import { contactUserFromMessages, handleMessageReport, markFeedbackViewed, softDeleteFeedback, softDeleteMessageReport, updateReportLimitSettings } from "@/features/messages/adminActions";
 import type { AdminFeedbackItem, AdminMessageReport, AdminMessagesData, AdminUserSummary, FeedbackStatusTab, MessageTab, ReportStatusTab } from "@/features/messages/adminQueries";
@@ -134,6 +135,16 @@ export function ContactUsersPanel({ data }: { data: AdminMessagesData["contactUs
           <UserContactCard key={user.id} user={user} />
         ))}
       </div>
+      {data.mode === "recent" && data.totalCount > 0 ? (
+        <AdminPagination
+          page={data.page}
+          pageCount={data.pageCount}
+          totalCount={data.totalCount}
+          itemLabel="位用户"
+          previousHref={`/admin/messages?tab=contact-users&userPage=${data.page - 1}`}
+          nextHref={`/admin/messages?tab=contact-users&userPage=${data.page + 1}`}
+        />
+      ) : null}
     </div>
   );
 }

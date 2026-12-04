@@ -27,6 +27,7 @@ type AdminMessagesPageProps = {
     feedbackStatus?: string;
     feedbackType?: string;
     q?: string;
+    userPage?: string;
   }>;
 };
 
@@ -53,6 +54,7 @@ export default function AdminMessagesPage({ searchParams }: AdminMessagesPagePro
           feedbackStatus: normalizeFeedbackStatus(params?.feedbackStatus),
           feedbackType: normalizeFeedbackType(params?.feedbackType),
           q: params?.q ?? "",
+          contactPage: normalizePage(params?.userPage),
         });
 
         return (
@@ -76,6 +78,12 @@ export default function AdminMessagesPage({ searchParams }: AdminMessagesPagePro
       }}
     </AdminAuthGate>
   );
+}
+
+function normalizePage(value?: string) {
+  if (!value) return 1;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.max(1, Math.floor(parsed)) : 1;
 }
 
 function normalizeMessageTab(value?: string): MessageTab {
