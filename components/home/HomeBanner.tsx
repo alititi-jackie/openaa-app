@@ -55,7 +55,7 @@ export function HomeBanner({
 function renderSlideContent(slide: HomeBannerItem, index: number, fallbackImageUrl?: string | null) {
   const imageUrl = normalizeImageUrl(slide.imageUrl);
   const isFirstSlide = index === 0;
-  const image = <BannerImage src={imageUrl} title={slide.title} eager={isFirstSlide} fallbackImageUrl={fallbackImageUrl} />;
+  const image = <BannerImage src={imageUrl} title={slide.title} eager={isFirstSlide} priority={isFirstSlide} fallbackImageUrl={fallbackImageUrl} />;
   const href = normalizeHref(slide);
   const openMode = normalizeOpenMode(slide);
 
@@ -101,7 +101,7 @@ function renderSlideContent(slide: HomeBannerItem, index: number, fallbackImageU
   return image;
 }
 
-function BannerImage({ src, title, eager, fallbackImageUrl }: { src: string; title: string; eager: boolean; fallbackImageUrl?: string | null }) {
+function BannerImage({ src, title, eager, priority = false, fallbackImageUrl }: { src: string; title: string; eager: boolean; priority?: boolean; fallbackImageUrl?: string | null }) {
   const [failed, setFailed] = useState(false);
   const [fallbackFailed, setFallbackFailed] = useState(false);
   const normalizedFallback = normalizeImageUrl(fallbackImageUrl);
@@ -117,6 +117,7 @@ function BannerImage({ src, title, eager, fallbackImageUrl }: { src: string; tit
           className="h-full w-full select-none object-cover"
           draggable={false}
           loading={eager ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
           onError={() => setFallbackFailed(true)}
         />
       ) : !src || failed ? (
@@ -129,6 +130,7 @@ function BannerImage({ src, title, eager, fallbackImageUrl }: { src: string; tit
           className="h-full w-full select-none object-cover"
           draggable={false}
           loading={eager ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
           onError={() => setFailed(true)}
         />
       )}
