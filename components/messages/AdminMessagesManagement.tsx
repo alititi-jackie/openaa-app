@@ -120,6 +120,18 @@ export function FeedbackPanel({ data }: { data: AdminMessagesData["feedback"] })
 }
 
 export function ContactUsersPanel({ data }: { data: AdminMessagesData["contactUsers"] }) {
+  const pagination =
+    data.mode === "recent" && data.totalCount > 0 ? (
+      <AdminPagination
+        page={data.page}
+        pageCount={data.pageCount}
+        totalCount={data.totalCount}
+        itemLabel="位用户"
+        previousHref={`/admin/messages?tab=contact-users&userPage=${data.page - 1}`}
+        nextHref={`/admin/messages?tab=contact-users&userPage=${data.page + 1}`}
+        className="mt-0"
+      />
+    ) : null;
   return (
     <div className="space-y-4">
       <form action="/admin/messages" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
@@ -130,21 +142,13 @@ export function ContactUsersPanel({ data }: { data: AdminMessagesData["contactUs
       {data.q.trim().length > 0 && data.q.trim().length < 2 ? <EmptyLine text="请输入至少 2 个字符。" /> : null}
       {data.users.length === 0 && data.q.trim().length >= 2 ? <EmptyLine text="没有找到匹配用户。" /> : null}
       {data.users.length > 0 ? <p className="text-sm font-black text-slate-700">{data.mode === "search" ? "搜索结果" : "已注册用户"}</p> : null}
+      {pagination}
       <div className="grid gap-3 md:grid-cols-2">
         {data.users.map((user) => (
           <UserContactCard key={user.id} user={user} />
         ))}
       </div>
-      {data.mode === "recent" && data.totalCount > 0 ? (
-        <AdminPagination
-          page={data.page}
-          pageCount={data.pageCount}
-          totalCount={data.totalCount}
-          itemLabel="位用户"
-          previousHref={`/admin/messages?tab=contact-users&userPage=${data.page - 1}`}
-          nextHref={`/admin/messages?tab=contact-users&userPage=${data.page + 1}`}
-        />
-      ) : null}
+      {pagination}
     </div>
   );
 }
