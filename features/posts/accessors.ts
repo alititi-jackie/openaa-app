@@ -152,7 +152,9 @@ export function getPostPriceValue(record: PostRecord) {
 export function getPostPriceDisplay(record: PostRecord, fallback = false) {
   if (record.post_type === "job") {
     const detail = getJobDetail(record);
-    const salary = [numberText(detail?.wage_min), numberText(detail?.wage_max)].filter(Boolean).join("-");
+    const minText = numberText(detail?.wage_min);
+    const maxText = numberText(detail?.wage_max);
+    const salary = minText && maxText && minText !== maxText ? `${minText}-${maxText}` : minText || maxText;
     return salary ? `${salary}${wageUnitLabel(detail?.wage_unit)}` : fallback ? "薪资电议" : "";
   }
 
