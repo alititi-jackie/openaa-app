@@ -20,6 +20,8 @@ export type AdminUserSummary = {
   wechatId: string | null;
   whatsapp: string | null;
   status: string | null;
+  accountType: string | null;
+  emailVerified: boolean;
 };
 
 export type AdminMessageReport = {
@@ -150,6 +152,8 @@ type RawProfile = {
   wechat_id: string | null;
   whatsapp: string | null;
   status: string | null;
+  account_type: string | null;
+  email_verified: boolean | null;
 };
 
 const emptyTotals = { open: 0, resolved: 0, deleted: 0 };
@@ -297,14 +301,14 @@ async function searchUsers(supabase: ReturnType<typeof createSupabaseAdminClient
     const from = (page - 1) * CONTACT_USERS_PAGE_SIZE;
     const { data } = await supabase
       .from("profiles")
-      .select("id,nickname,email,phone,wechat_id,whatsapp,status,created_at")
+      .select("id,nickname,email,phone,wechat_id,whatsapp,status,account_type,email_verified,created_at")
       .eq("status", "active")
       .order("created_at", { ascending: false })
       .range(from, from + CONTACT_USERS_PAGE_SIZE - 1);
     return { users: ((data ?? []) as RawProfile[]).map(mapProfile), totalCount, page, pageCount };
   }
 
-  let query = supabase.from("profiles").select("id,nickname,email,phone,wechat_id,whatsapp,status").eq("status", "active").limit(20);
+  let query = supabase.from("profiles").select("id,nickname,email,phone,wechat_id,whatsapp,status,account_type,email_verified").eq("status", "active").limit(20);
   const filters = [`nickname.ilike.%${keyword}%`, `email.ilike.%${keyword}%`];
   if (isUuid(keyword)) filters.push(`id.eq.${keyword}`);
   query = query.or(filters.join(","));
@@ -334,7 +338,7 @@ async function countFeedback(supabase: ReturnType<typeof createSupabaseAdminClie
 async function readProfileMap(supabase: ReturnType<typeof createSupabaseAdminClient>, ids: Array<string | null | undefined>) {
   const userIds = Array.from(new Set(ids.filter((id): id is string => Boolean(id))));
   if (userIds.length === 0) return new Map<string, AdminUserSummary>();
-  const { data } = await supabase.from("profiles").select("id,nickname,email,phone,wechat_id,whatsapp,status").in("id", userIds);
+  const { data } = await supabase.from("profiles").select("id,nickname,email,phone,wechat_id,whatsapp,status,account_type,email_verified").in("id", userIds);
   return new Map(((data ?? []) as RawProfile[]).map((profile) => [profile.id, mapProfile(profile)]));
 }
 
@@ -398,6 +402,8 @@ function mapProfile(row: RawProfile): AdminUserSummary {
     wechatId: row.wechat_id,
     whatsapp: row.whatsapp,
     status: row.status,
+    accountType: row.account_type,
+    emailVerified: Boolean(row.email_verified),
   };
 }
 
