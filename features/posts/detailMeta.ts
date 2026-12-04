@@ -1,6 +1,8 @@
 import type { DetailMetaPill } from "@/components/posts/DetailMetaPills";
 import {
   getHousingAmountTimeDisplay,
+  getJobDetail,
+  getMarketplaceDetail,
   getPostArea,
   getPostCategory,
   getPostMode,
@@ -66,6 +68,7 @@ function buildDetailSurfaceMetaPills(record: PostRecord, author?: AuthorSummary 
       businessPill("area", "地区", area),
       businessPill("category", "职位分类", category),
       businessPill("workType", "工作类型", workType),
+      businessPill("companyName", "公司名称", getJobDetail(record)?.employer_type ?? ""),
       businessPill("price", "薪资", price),
     ]);
   }
@@ -87,6 +90,7 @@ function buildDetailSurfaceMetaPills(record: PostRecord, author?: AuthorSummary 
       businessPill("mode", "出售/求购", mode, modeTone(record)),
       businessPill("area", "地区", area),
       businessPill("category", "商品分类", category),
+      businessPill("condition", "成色", getMarketplaceDetail(record)?.condition ?? ""),
       businessPill("price", "价格", price),
     ]);
   }
