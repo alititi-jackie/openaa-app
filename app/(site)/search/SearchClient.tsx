@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DetailBackButton } from "@/components/common/DetailBackButton";
 import { EmptyState } from "@/components/common/EmptyState";
 import type { SearchQueryResult, SearchResultItem } from "@/features/search/types";
@@ -93,19 +93,28 @@ const FALLBACK_FEATURE_ENTRIES: FeatureEntry[] = [
   { value: "navigation", label: "网站导航", href: "/navigation" },
 ];
 
+const SEARCH_PAGE_SIZE = 20;
+
 export default function SearchClient({ initialQuery = "" }: SearchClientProps) {
   const [query, setQuery] = useState(initialQuery);
   const [status, setStatus] = useState<SearchStatus>(initialQuery.trim() ? "loading" : "idle");
   const [results, setResults] = useState<SearchResultItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState("");
   const [message, setMessage] = useState("");
   const trimmedQuery = useMemo(() => query.trim(), [query]);
   const featureEntries = useMemo(() => getFeatureEntries(trimmedQuery), [trimmedQuery]);
+  const sessionRef = useRef(0);
 
   useEffect(() => {
+    sessionRef.current += 1;
     if (!trimmedQuery) {
       const resetTimer = window.setTimeout(() => {
         setStatus("idle");
         setResults([]);
+        setTotal(0);
+        setLoadMoreError("");
         setMessage("");
       }, 0);
 
@@ -116,9 +125,10 @@ export default function SearchClient({ initialQuery = "" }: SearchClientProps) {
     const timer = window.setTimeout(async () => {
       setStatus("loading");
       setMessage("");
+      setLoadMoreError("");
 
       try {
-        const response = await fetch(`/api/search?q=${encodeURIComponent(trimmedQuery)}&limit=8`, {
+        const response = await fetch(`/api/search?q=${encodeURIComponent(trimmedQuery)}&limit=${SEARCH_PAGE_SIZE}&offset=0`, {
           signal: controller.signal,
         });
         const payload = (await response.json()) as SearchQueryResult;
@@ -126,16 +136,19 @@ export default function SearchClient({ initialQuery = "" }: SearchClientProps) {
         if (!response.ok || payload.state === "error" || payload.state === "missing_config") {
           setStatus("error");
           setResults([]);
+          setTotal(0);
           setMessage(payload.error || "搜索暂时不可用，请稍后再试。");
           return;
         }
 
         setStatus("ready");
         setResults(payload.data);
+        setTotal(payload.total ?? payload.data.length);
       } catch (error) {
         if (controller.signal.aborted) return;
         setStatus("error");
         setResults([]);
+        setTotal(0);
         setMessage(error instanceof Error ? error.message : "搜索暂时不可用，请稍后再试。");
       }
     }, 300);
@@ -145,6 +158,32 @@ export default function SearchClient({ initialQuery = "" }: SearchClientProps) {
       controller.abort();
     };
   }, [trimmedQuery]);
+
+  const loadMore = async () => {
+    if (loadingMore || status !== "ready" || results.length >= total) return;
+    const requestedQuery = trimmedQuery;
+    const session = sessionRef.current;
+    setLoadingMore(true);
+    setLoadMoreError("");
+    try {
+      const response = await fetch(`/api/search?q=${encodeURIComponent(requestedQuery)}&limit=${SEARCH_PAGE_SIZE}&offset=${results.length}`);
+      const payload = (await response.json()) as SearchQueryResult;
+      if (sessionRef.current !== session) return;
+      if (!response.ok || payload.state === "error" || payload.state === "missing_config") {
+        setLoadMoreError("加载更多失败，请稍后再试。");
+        return;
+      }
+      setResults((current) => {
+        const seen = new Set(current.map((item) => `${item.type}-${item.id}`));
+        return [...current, ...payload.data.filter((item) => !seen.has(`${item.type}-${item.id}`))];
+      });
+      if (typeof payload.total === "number") setTotal(payload.total);
+    } catch {
+      if (sessionRef.current === session) setLoadMoreError("加载更多失败，请稍后再试。");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -162,7 +201,18 @@ export default function SearchClient({ initialQuery = "" }: SearchClientProps) {
         />
       </label>
       {trimmedQuery ? <FeatureEntryBar entries={featureEntries} /> : null}
-      {trimmedQuery ? <SearchResults query={trimmedQuery} status={status} results={results} message={message} /> : null}
+      {trimmedQuery ? (
+        <SearchResults
+          query={trimmedQuery}
+          status={status}
+          results={results}
+          total={total}
+          loadingMore={loadingMore}
+          loadMoreError={loadMoreError}
+          onLoadMore={loadMore}
+          message={message}
+        />
+      ) : null}
     </div>
   );
 }
@@ -197,7 +247,25 @@ function FeatureEntryBar({ entries }: { entries: FeatureEntry[] }) {
   );
 }
 
-function SearchResults({ query, status, results, message }: { query: string; status: SearchStatus; results: SearchResultItem[]; message: string }) {
+function SearchResults({
+  query,
+  status,
+  results,
+  total,
+  loadingMore,
+  loadMoreError,
+  onLoadMore,
+  message,
+}: {
+  query: string;
+  status: SearchStatus;
+  results: SearchResultItem[];
+  total: number;
+  loadingMore: boolean;
+  loadMoreError: string;
+  onLoadMore: () => void;
+  message: string;
+}) {
   if (status === "loading") {
     return <EmptyState title="搜索中" description={`正在搜索“${query}”`} icon={<Search size={20} aria-hidden="true" />} />;
   }
@@ -210,17 +278,32 @@ function SearchResults({ query, status, results, message }: { query: string; sta
     return <EmptyState title="暂无搜索结果" description={`没有找到与“${query}”相关的内容。`} icon={<Search size={20} aria-hidden="true" />} />;
   }
 
+  const hasMore = results.length < total;
   return (
     <section className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center gap-2 text-slate-700">
         <Search size={18} aria-hidden="true" />
         <h2 className="font-black">搜索结果</h2>
+        <span className="text-xs font-bold text-slate-400">共 {total} 条</span>
       </div>
       <div className="space-y-2">
         {results.map((item) => (
           <SearchResultLink key={`${item.type}-${item.id}`} item={item} />
         ))}
       </div>
+      {hasMore ? (
+        <div className="mt-4 text-center">
+          <button
+            type="button"
+            onClick={onLoadMore}
+            disabled={loadingMore}
+            className="min-h-10 rounded-full border border-slate-200 bg-white px-5 text-sm font-black text-blue-700 transition hover:bg-blue-50 disabled:opacity-50"
+          >
+            {loadingMore ? "加载中…" : "加载更多"}
+          </button>
+          {loadMoreError ? <p className="mt-2 text-xs font-bold text-red-500">{loadMoreError}</p> : null}
+        </div>
+      ) : null}
     </section>
   );
 }

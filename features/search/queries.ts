@@ -92,28 +92,37 @@ function navigationToSearchResult(link: NavigationLink): SearchResultItem {
   };
 }
 
-export async function searchAllPublicContent(params: { q?: string; limit?: number } = {}): Promise<SearchQueryResult> {
+function normalizeOffset(value?: number) {
+  if (!value || !Number.isFinite(value)) return 0;
+  return Math.min(500, Math.max(0, Math.floor(value)));
+}
+
+export async function searchAllPublicContent(params: { q?: string; limit?: number; offset?: number } = {}): Promise<SearchQueryResult> {
   const q = sanitizeSearchTerm(params.q ?? "");
   if (!q) {
-    return { state: "ready", data: [], channels: CHANNELS };
+    return { state: "ready", data: [], total: 0, channels: CHANNELS };
   }
 
   const limit = normalizeLimit(params.limit);
+  const offset = normalizeOffset(params.offset);
+  const windowSize = Math.min(offset + limit, 200);
   const [posts, news, navigation] = await Promise.all([
-    withTimeout(searchPublicPosts({ q, limit: limit * 4 }), "posts"),
-    withTimeout(searchPublishedNews({ q, limit }), "news"),
-    withTimeout(getPublicNavigationLinks({ q, limit }), "navigation"),
+    withTimeout(searchPublicPosts({ q, limit: windowSize * 4 }), "posts"),
+    withTimeout(searchPublishedNews({ q, limit: windowSize }), "news"),
+    withTimeout(getPublicNavigationLinks({ q, limit: 500 }), "navigation"),
   ]);
 
-  const data = [
-    ...posts.data.slice(0, limit * 4).map(postToSearchResult),
-    ...news.data.slice(0, limit).map(newsToSearchResult),
-    ...navigation.data.slice(0, limit).map(navigationToSearchResult),
+  const merged = [
+    ...posts.data.map(postToSearchResult),
+    ...news.data.map(newsToSearchResult),
+    ...navigation.data.slice(0, windowSize).map(navigationToSearchResult),
   ];
+  const total = (posts.total ?? posts.data.length) + (news.total ?? news.data.length) + navigation.data.length;
 
   return {
     state: mergeState([posts.state, news.state, navigation.state]),
-    data,
+    data: merged.slice(offset, offset + limit),
+    total,
     error: posts.error ?? news.error ?? navigation.error,
     channels: CHANNELS,
   };

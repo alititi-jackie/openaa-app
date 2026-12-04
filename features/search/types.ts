@@ -14,6 +14,7 @@ export type SearchResultItem = {
 export type SearchQueryResult = {
   state: "ready" | "missing_config" | "error";
   data: SearchResultItem[];
+  total?: number;
   error?: string;
   channels: Record<SearchResultType, boolean>;
 };

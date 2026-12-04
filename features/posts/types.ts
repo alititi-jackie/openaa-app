@@ -181,6 +181,7 @@ export type PostsQueryResult<T> = {
   data: T;
   error?: string;
   pagination?: PostsPagination;
+  total?: number;
 };
 
 export type PostSort = "latest" | "oldest" | "price_asc" | "price_desc";

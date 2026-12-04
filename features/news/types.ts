@@ -103,6 +103,7 @@ export type NewsQueryResult<T> = {
   state: "ready" | "missing_config" | "error";
   data: T;
   error?: string;
+  total?: number;
 };
 
 export type NewsListParams = {

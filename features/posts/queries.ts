@@ -465,7 +465,7 @@ export async function searchPublicPosts(params: { q?: string; type?: PostType; l
 
   const keyword = sanitizeSearchTerm(params.q ?? "");
   if (!keyword) {
-    return { state: "ready", data: [] };
+    return { state: "ready", data: [], total: 0 };
   }
 
   const now = new Date().toISOString();
@@ -489,12 +489,11 @@ export async function searchPublicPosts(params: { q?: string; type?: PostType; l
   if (error) return queryError("search public posts failed", error, []);
 
   const records = (data ?? []) as unknown as PostRecord[];
-  const filteredRecords = records
-    .filter((record) => applyPublicPostFilters([record], record.post_type, { ...normalizePublicPostFilters({ q: keyword }), pageSize: MAX_PUBLIC_FILTER_ROWS }).length > 0)
-    .slice(0, normalizeSearchLimit(params.limit));
+  const matchedRecords = records.filter((record) => applyPublicPostFilters([record], record.post_type, { ...normalizePublicPostFilters({ q: keyword }), pageSize: MAX_PUBLIC_FILTER_ROWS }).length > 0);
+  const filteredRecords = matchedRecords.slice(0, normalizePublicSearchLimit(params.limit));
   const authors = await fetchAuthors(filteredRecords.map((post) => post.author_id));
 
-  return { state: "ready", data: filteredRecords.map((record) => mapPostRecordToCard(record, authors)) };
+  return { state: "ready", data: filteredRecords.map((record) => mapPostRecordToCard(record, authors)), total: matchedRecords.length };
 }
 
 export async function getPublicPostById(id: string, type: PostType, client?: SupabasePublicClient): Promise<PostsQueryResult<PostDetailView | null>> {
@@ -707,9 +706,9 @@ function sanitizeSearchTerm(value: string) {
   return value.trim().replace(/[%,()]/g, " ").replace(/\s+/g, " ").slice(0, 80);
 }
 
-function normalizeSearchLimit(value?: number) {
+function normalizePublicSearchLimit(value?: number) {
   if (!value || !Number.isFinite(value)) return DEFAULT_POST_LIMIT;
-  return Math.min(50, Math.max(1, Math.floor(value)));
+  return Math.min(MAX_PUBLIC_SEARCH_CANDIDATE_ROWS, Math.max(1, Math.floor(value)));
 }
 
 function normalizeSitemapLimit(value: number) {

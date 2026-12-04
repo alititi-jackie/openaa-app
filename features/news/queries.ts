@@ -116,9 +116,9 @@ function sanitizeSearchTerm(value: string) {
   return value.trim().replace(/[%,()]/g, " ").replace(/\s+/g, " ").slice(0, 80);
 }
 
-function normalizeSearchLimit(value?: number) {
+function normalizePublicSearchLimit(value?: number) {
   if (!value || !Number.isFinite(value)) return PUBLIC_NEWS_LIMIT;
-  return Math.min(50, Math.max(1, Math.floor(value)));
+  return Math.min(200, Math.max(1, Math.floor(value)));
 }
 
 export async function searchPublishedNews(params: { q?: string; limit?: number } = {}): Promise<NewsQueryResult<NewsPostCard[]>> {
@@ -130,19 +130,31 @@ export async function searchPublishedNews(params: { q?: string; limit?: number }
 
   try {
     const now = new Date().toISOString();
-    const { data, error } = await supabase
-      .from("news_posts")
-      .select(newsPostSelect)
-      .eq("status", "published")
-      .or(`published_at.is.null,published_at.lte.${now}`)
-      .or(`title.ilike.%${q}%,excerpt.ilike.%${q}%,body.ilike.%${q}%`)
-      .order("published_at", { ascending: false, nullsFirst: false })
-      .order("created_at", { ascending: false })
-      .limit(normalizeSearchLimit(params.limit));
+    const [pageResult, countResult] = await Promise.all([
+      supabase
+        .from("news_posts")
+        .select(newsPostSelect)
+        .eq("status", "published")
+        .or(`published_at.is.null,published_at.lte.${now}`)
+        .or(`title.ilike.%${q}%,excerpt.ilike.%${q}%,body.ilike.%${q}%`)
+        .order("published_at", { ascending: false, nullsFirst: false })
+        .order("created_at", { ascending: false })
+        .limit(normalizePublicSearchLimit(params.limit)),
+      supabase
+        .from("news_posts")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "published")
+        .or(`published_at.is.null,published_at.lte.${now}`)
+        .or(`title.ilike.%${q}%,excerpt.ilike.%${q}%,body.ilike.%${q}%`),
+    ]);
 
-    if (error) return errorResult([], error.message);
+    if (pageResult.error) return errorResult([], pageResult.error.message);
 
-    return { state: "ready", data: ((data ?? []) as unknown as NewsPostRecord[]).map(mapNewsPostToCard) };
+    return {
+      state: "ready",
+      data: ((pageResult.data ?? []) as unknown as NewsPostRecord[]).map(mapNewsPostToCard),
+      total: countResult.error ? undefined : countResult.count ?? undefined,
+    };
   } catch (error) {
     return errorResult([], error);
   }
