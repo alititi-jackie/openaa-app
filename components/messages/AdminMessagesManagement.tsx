@@ -189,7 +189,7 @@ function ReportCard({ report }: { report: AdminMessageReport }) {
         <p className="mt-1 text-xs font-semibold text-slate-500">举报时间：{formatDateTime(report.createdAt)} · 举报人：{report.reporter ? userLabel(report.reporter) : "访客"}</p>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-200 pt-3">
+      <div className="mt-3 flex flex-wrap items-start gap-2 border-t border-slate-200 pt-3">
         <details className="rounded-xl bg-white p-3 ring-1 ring-slate-100">
           <summary className="cursor-pointer text-sm font-black text-blue-700">查看举报内容</summary>
           <div className="mt-2 max-w-xl text-sm leading-6 text-slate-700">
