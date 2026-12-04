@@ -60,6 +60,9 @@ export type AdminFeedbackItem = {
   relatedUrl: string | null;
   user: AdminUserSummary | null;
   createdAt: string;
+  adminReply: string | null;
+  handledAt: string | null;
+  handler: AdminUserSummary | null;
 };
 
 export type AdminContactUser = AdminUserSummary;
@@ -132,6 +135,9 @@ type RawFeedback = {
   related_url: string | null;
   created_at: string;
   deleted_at: string | null;
+  admin_reply: string | null;
+  handled_by: string | null;
+  handled_at: string | null;
 };
 
 type RawProfile = {
@@ -231,7 +237,7 @@ async function readFeedback(supabase: ReturnType<typeof createSupabaseAdminClien
 
   let query = supabase
     .from("support_tickets")
-    .select("id,ticket_no,user_id,type,status,content,contact_info,related_url,created_at,deleted_at")
+    .select("id,ticket_no,user_id,type,status,content,contact_info,related_url,created_at,deleted_at,admin_reply,handled_by,handled_at")
     .order("created_at", { ascending: false })
     .limit(50);
 
@@ -244,7 +250,7 @@ async function readFeedback(supabase: ReturnType<typeof createSupabaseAdminClien
 
   const { data } = await query;
   const rows = (data ?? []) as RawFeedback[];
-  const profiles = await readProfileMap(supabase, rows.map((row) => row.user_id));
+  const profiles = await readProfileMap(supabase, rows.flatMap((row) => [row.user_id, row.handled_by]));
 
   return {
     activeStatus,
@@ -352,6 +358,9 @@ function mapFeedback(row: RawFeedback, profiles: Map<string, AdminUserSummary>):
     relatedUrl: row.related_url,
     user: row.user_id ? profiles.get(row.user_id) ?? null : null,
     createdAt: row.created_at,
+    adminReply: row.admin_reply,
+    handledAt: row.handled_at,
+    handler: row.handled_by ? profiles.get(row.handled_by) ?? null : null,
   };
 }
 

@@ -250,6 +250,50 @@ export async function contactUserFromMessages(_state: AdminHomeActionState, form
   return ok("消息已发送给用户。");
 }
 
+export async function replyToFeedback(_state: AdminHomeActionState, formData: FormData): Promise<AdminHomeActionState> {
+  const context = await getMessagesActionContext();
+  if (!context.ok) return fail(context.message);
+  const id = readText(formData, "id");
+  const reply = readText(formData, "reply");
+  if (!id) return fail("缺少反馈记录。");
+  if (reply.length < 2) return fail("请填写回复内容。");
+  const before = await readFeedback(context.supabase, id);
+  if (!before || before.deleted_at) return fail("只能回复不在回收站中的线索与建议。");
+
+  const now = new Date().toISOString();
+  const { error } = await context.supabase
+    .from("support_tickets")
+    .update({ admin_reply: reply, status: "viewed", handled_by: context.userId, handled_at: now, updated_at: now })
+    .eq("id", id)
+    .is("deleted_at", null);
+  if (error) return fail("回复保存失败，请稍后再试。");
+
+  let notified = false;
+  if (before.user_id) {
+    const result = await sendNotificationToUser(
+      {
+        userId: before.user_id,
+        title: "OpenAA 管理员回复了你的反馈",
+        body: `${reply}\n\n${ADMIN_REPLY_FOOTER}`,
+        type: "admin_feedback_reply",
+        targetType: "support_ticket",
+        targetId: id,
+        actionUrl: "/profile/notifications",
+        createdBy: context.userId,
+        metadata: { source: "admin_feedback_reply", ticket_no: before.ticket_no ?? null },
+      },
+      context.supabase,
+    );
+    notified = result.ok;
+  }
+
+  await writeAdminAuditLog({ actorId: context.userId, action: "reply_feedback", entityType: "support_tickets", entityId: id, beforeData: before, afterData: { admin_reply: reply, notified } });
+  revalidateMessages();
+  revalidatePath("/profile/notifications");
+  if (!before.user_id) return ok("回复已保存。这条是访客反馈，没有站内信可发送。");
+  return ok(notified ? "回复已保存，并已发送站内信通知用户。" : "回复已保存，但站内信发送失败。");
+}
+
 async function updateFeedbackStatus(formData: FormData, status: "viewed", message: string) {
   const context = await getMessagesActionContext();
   if (!context.ok) return fail(context.message);

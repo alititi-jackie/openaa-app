@@ -4,7 +4,7 @@ import { AdminCollapsibleCard } from "@/components/admin/AdminCollapsibleCard";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import { AdminStatusTabs } from "@/components/admin/AdminStatusTabs";
-import { contactUserFromMessages, handleMessageReport, markFeedbackViewed, softDeleteFeedback, softDeleteMessageReport, updateReportLimitSettings } from "@/features/messages/adminActions";
+import { contactUserFromMessages, handleMessageReport, markFeedbackViewed, replyToFeedback, softDeleteFeedback, softDeleteMessageReport, updateReportLimitSettings } from "@/features/messages/adminActions";
 import type { AdminFeedbackItem, AdminMessageReport, AdminMessagesData, AdminUserSummary, FeedbackStatusTab, MessageTab, ReportStatusTab } from "@/features/messages/adminQueries";
 import { reportReasonOptions } from "@/features/reports/types";
 import { supportTicketTypeOptions } from "@/features/support/types";
@@ -221,10 +221,17 @@ function FeedbackCard({ item }: { item: AdminFeedbackItem }) {
             <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-black text-blue-700">{item.typeLabel}</span>
             <span className="break-all rounded-full bg-white px-2.5 py-1 text-xs font-bold text-slate-600">{item.contactInfo || item.user?.email || "未填写联系方式"}</span>
             {item.user ? <UserDetails user={item.user} /> : null}
+            {item.adminReply ? <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-black text-emerald-700">已回复</span> : null}
           </div>
           <details className="mt-2 rounded-xl bg-white p-3 ring-1 ring-slate-100">
             <summary className="cursor-pointer text-sm font-black text-slate-900">查看内容</summary>
             <p className="mt-2 whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-sm leading-6 text-slate-700">{item.content}</p>
+            {item.adminReply ? (
+              <div className="mt-3 rounded-xl bg-emerald-50/70 p-3">
+                <p className="text-xs font-black text-emerald-800">管理员回复{item.handler ? ` · ${userLabel(item.handler)}` : ""}{item.handledAt ? ` · ${formatDateTime(item.handledAt)}` : ""}</p>
+                <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">{item.adminReply}</p>
+              </div>
+            ) : null}
             <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
               {item.status === "new" ? (
                 <>
@@ -240,10 +247,33 @@ function FeedbackCard({ item }: { item: AdminFeedbackItem }) {
                   <input type="hidden" name="id" value={item.id} />
                 </AdminActionForm>
               ) : null}
+              {item.status !== "deleted" ? (
+                <details className="w-full rounded-xl bg-slate-50 p-3 ring-1 ring-slate-100">
+                  <summary className="cursor-pointer text-sm font-black text-blue-700">{item.adminReply ? "再次回复" : "回复"}</summary>
+                  <AdminActionForm action={replyToFeedback} submitLabel="发送回复" className="mt-3 space-y-3">
+                    <input type="hidden" name="id" value={item.id} />
+                    <AdminTextarea label="回复内容" name="reply" rows={4} />
+                    <p className="rounded-xl bg-white px-3 py-2 text-xs font-bold leading-5 text-slate-500">
+                      回复会保存到这条反馈上并标记为已回复；提交者是注册用户时，会同时收到一条站内信。访客反馈只能保存回复，无法发送站内信。
+                    </p>
+                  </AdminActionForm>
+                </details>
+              ) : null}
             </div>
           </details>
           <p className="mt-2 text-xs font-semibold text-slate-500">编号：{item.ticketNo} · {formatDateTime(item.createdAt)}</p>
-          {item.relatedUrl ? <p className="mt-1 break-all text-xs font-semibold text-blue-700">相关链接：{item.relatedUrl}</p> : null}
+          {item.relatedUrl ? (
+            <p className="mt-1 break-all text-xs font-semibold text-blue-700">
+              相关链接：
+              {/^https?:\/\//i.test(item.relatedUrl) ? (
+                <a href={item.relatedUrl} target="_blank" rel="noreferrer" className="underline">
+                  {item.relatedUrl}
+                </a>
+              ) : (
+                item.relatedUrl
+              )}
+            </p>
+          ) : null}
         </div>
       </div>
     </article>
