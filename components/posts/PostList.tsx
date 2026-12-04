@@ -16,8 +16,8 @@ export function PostList({ posts, compact = false, emptyDescription, cardVariant
 
   return (
     <div className={listClassName(cardVariant)}>
-      {posts.map((post) => (
-        <PostCard key={`${post.href}-${post.title}`} post={post} compact={compact} variant={cardVariant} />
+      {posts.map((post, index) => (
+        <PostCard key={`${post.href}-${post.title}`} post={post} compact={compact} variant={cardVariant} priority={index < 6} />
       ))}
     </div>
   );

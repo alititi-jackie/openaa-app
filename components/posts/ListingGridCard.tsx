@@ -70,7 +70,7 @@ function cardMeta(post: PostCardData, kind: ListingGridKind) {
   };
 }
 
-function ListingImage({ post, kind }: { post: PostCardData; kind: ListingGridKind }) {
+function ListingImage({ post, kind, priority = false }: { post: PostCardData; kind: ListingGridKind; priority?: boolean }) {
   const frameClass = kind === "service" ? "h-36 w-full sm:h-40" : "aspect-[3/2]";
 
   return (
@@ -81,7 +81,8 @@ function ListingImage({ post, kind }: { post: PostCardData; kind: ListingGridKin
         <img
           src={post.imageUrl}
           alt={post.title}
-          loading="lazy"
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
           className="h-full w-full object-cover transition duration-200 group-hover:scale-[1.02]"
         />
       ) : (
@@ -91,7 +92,7 @@ function ListingImage({ post, kind }: { post: PostCardData; kind: ListingGridKin
   );
 }
 
-export function ListingGridCard({ post, kind }: { post: PostCardData; kind: ListingGridKind }) {
+export function ListingGridCard({ post, kind, priority = false }: { post: PostCardData; kind: ListingGridKind; priority?: boolean }) {
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const bodyRef = useRef<HTMLParagraphElement | null>(null);
   const isMarketplace = kind === "marketplace";
@@ -102,7 +103,7 @@ export function ListingGridCard({ post, kind }: { post: PostCardData; kind: List
 
   return (
     <Link href={post.href} className="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm">
-      <ListingImage post={post} kind={kind} />
+      <ListingImage post={post} kind={kind} priority={priority} />
       <div className="flex min-h-0 flex-1 flex-col p-3 sm:p-4">
         <h3 ref={titleRef} className={isMarketplace ? "line-clamp-2 text-sm font-black leading-5 text-slate-950 sm:text-base sm:leading-6" : "line-clamp-1 text-base font-black leading-6 text-slate-950"}>
           {post.title}

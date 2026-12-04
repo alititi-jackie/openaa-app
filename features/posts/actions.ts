@@ -560,6 +560,7 @@ export async function uploadPostImage(postId: string, postType: PostType, file: 
   const path = `${postType}/${context.user.id}/${postId}/${imageId}.${extension}`;
   const { error: uploadError } = await context.supabase.storage.from("post-images").upload(path, file, {
     contentType: file.type,
+    cacheControl: "31536000",
     upsert: false,
   });
 

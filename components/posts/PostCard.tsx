@@ -43,15 +43,15 @@ export type PostCardData = {
   listingMetaFields?: DetailMetaPill[];
 };
 
-export function PostCard({ post, compact = false, variant = "default" }: { post: PostCardData; compact?: boolean; variant?: PostCardVariant }) {
+export function PostCard({ post, compact = false, variant = "default", priority = false }: { post: PostCardData; compact?: boolean; variant?: PostCardVariant; priority?: boolean }) {
   if (variant === "detail-list") {
     return <DetailListPostCard post={post} />;
   }
   if (variant === "marketplace-grid") {
-    return <ListingGridCard post={post} kind="marketplace" />;
+    return <ListingGridCard post={post} kind="marketplace" priority={priority} />;
   }
   if (variant === "service-grid") {
-    return <ListingGridCard post={post} kind="service" />;
+    return <ListingGridCard post={post} kind="service" priority={priority} />;
   }
 
   return (
