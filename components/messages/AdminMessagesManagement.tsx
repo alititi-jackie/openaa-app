@@ -152,6 +152,7 @@ function ReportCard({ report }: { report: AdminMessageReport }) {
         </div>
         <p className="mt-2 text-sm font-bold text-slate-600">{report.postTypeLabel} · {report.postStatusLabel}</p>
         <h3 className="mt-1 line-clamp-2 font-black text-slate-950">{report.postTitle}</h3>
+        <p className="mt-1 text-xs font-semibold text-slate-500">举报时间：{formatDateTime(report.createdAt)} · 举报人：{report.reporter ? userLabel(report.reporter) : "访客"}</p>
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-200 pt-3">
