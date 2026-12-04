@@ -337,6 +337,7 @@ export async function permanentlyDeleteNavigationLink(_state: NavigationActionSt
 
   const id = readText(formData, "id");
   if (!id) return fail("缺少导航链接 ID。");
+  if (formData.get("confirm_permanent_delete") !== "on") return fail("请先勾选确认永久删除。");
 
   const { data: before } = await context.supabase.from("navigation_links").select("id,title,url,deleted_at").eq("id", id).maybeSingle();
   if (!before?.deleted_at) return fail("只有已删除导航链接可以永久删除。");

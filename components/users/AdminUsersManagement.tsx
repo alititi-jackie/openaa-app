@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { FormEvent } from "react";
 import { useActionState, useState } from "react";
 import { ChevronDown, ChevronUp, Search, ShieldCheck, UserRound } from "lucide-react";
+import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import { getAdminPermissionLabel } from "@/features/admins/adminRoleConfig";
@@ -293,6 +294,7 @@ export function AdminUsersPagination({
 
 function UserStatusForm({ user, permissions, isCurrentAdmin }: { user: AdminUserListItem; permissions: AdminUsersPermissions; isCurrentAdmin: boolean }) {
   const [state, formAction, pending] = useActionState(setAdminUserStatus, initialState);
+  const [pendingChange, setPendingChange] = useState<{ message: string; formData: FormData } | null>(null);
   const options = allowedStatusOptions(user.status, permissions);
 
   if (options.length === 0) return null;
@@ -301,42 +303,58 @@ function UserStatusForm({ user, permissions, isCurrentAdmin }: { user: AdminUser
     return <span className="rounded-full bg-purple-50 px-3 py-1.5 text-xs font-black text-purple-700">不能在这里修改自己的账号状态</span>;
   }
 
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    const formData = new FormData(event.currentTarget);
+    const nextStatus = formData.get("status");
+    if (typeof nextStatus !== "string" || !isProfileStatus(nextStatus) || nextStatus === user.status) return;
+    event.preventDefault();
+    setPendingChange({ message: statusChangeConfirmMessage(nextStatus, user), formData });
+  }
+
+  function handleConfirm() {
+    const formData = pendingChange?.formData;
+    setPendingChange(null);
+    if (formData) formAction(formData);
+  }
+
   return (
-    <form action={formAction} className="flex flex-wrap items-center gap-2" onSubmit={(event) => confirmStatusChange(event, user)}>
-      <input type="hidden" name="id" value={user.id} />
-      <select name="status" defaultValue={user.status} className="min-h-9 rounded-full border border-slate-200 px-3 text-xs font-bold text-slate-700">
-        <option value={user.status}>{statusLabels[user.status]}</option>
-        {options.map((status) => (
-          <option key={status} value={status}>
-            {statusLabels[status]}
-          </option>
-        ))}
-      </select>
-      <button type="submit" disabled={pending} className="rounded-full bg-slate-950 px-3 py-1.5 text-xs font-black text-white disabled:cursor-not-allowed disabled:opacity-60">
-        {pending ? "保存中" : "更新状态"}
-      </button>
-      {state.message ? <span className={state.ok ? "text-xs font-bold text-emerald-700" : "text-xs font-bold text-red-600"}>{state.message}</span> : null}
-    </form>
+    <>
+      <form action={formAction} className="flex flex-wrap items-center gap-2" onSubmit={handleSubmit}>
+        <input type="hidden" name="id" value={user.id} />
+        <select name="status" defaultValue={user.status} className="min-h-9 rounded-full border border-slate-200 px-3 text-xs font-bold text-slate-700">
+          <option value={user.status}>{statusLabels[user.status]}</option>
+          {options.map((status) => (
+            <option key={status} value={status}>
+              {statusLabels[status]}
+            </option>
+          ))}
+        </select>
+        <button type="submit" disabled={pending} className="rounded-full bg-slate-950 px-3 py-1.5 text-xs font-black text-white disabled:cursor-not-allowed disabled:opacity-60">
+          {pending ? "保存中" : "更新状态"}
+        </button>
+        {state.message ? <span className={state.ok ? "text-xs font-bold text-emerald-700" : "text-xs font-bold text-red-600"}>{state.message}</span> : null}
+      </form>
+      <AdminConfirmDialog
+        open={pendingChange !== null}
+        title="确认变更用户状态？"
+        description={pendingChange?.message}
+        confirmLabel="确认"
+        pending={pending}
+        onCancel={() => setPendingChange(null)}
+        onConfirm={handleConfirm}
+      />
+    </>
   );
 }
 
-function confirmStatusChange(event: FormEvent<HTMLFormElement>, user: AdminUserListItem) {
-  const formData = new FormData(event.currentTarget);
-  const nextStatus = formData.get("status");
-  if (typeof nextStatus !== "string" || !isProfileStatus(nextStatus) || nextStatus === user.status) return;
-
-  const message =
-    nextStatus === "banned"
-      ? `确定封禁用户“${user.nickname || user.email || user.id}”吗？封禁后该用户不能继续正常使用发布和编辑能力。`
-      : nextStatus === "restricted"
-        ? `确定限制用户“${user.nickname || user.email || user.id}”吗？受限后该用户不能发布新内容或恢复公开。`
-        : nextStatus === "active"
-          ? `确定恢复用户“${user.nickname || user.email || user.id}”为启用状态吗？`
-          : `确定将用户“${user.nickname || user.email || user.id}”标记为待完善吗？`;
-
-  if (!window.confirm(message)) {
-    event.preventDefault();
-  }
+function statusChangeConfirmMessage(nextStatus: ProfileStatus, user: AdminUserListItem) {
+  return nextStatus === "banned"
+    ? `确定封禁用户“${user.nickname || user.email || user.id}”吗？封禁后该用户不能继续正常使用发布和编辑能力。`
+    : nextStatus === "restricted"
+      ? `确定限制用户“${user.nickname || user.email || user.id}”吗？受限后该用户不能发布新内容或恢复公开。`
+      : nextStatus === "active"
+        ? `确定恢复用户“${user.nickname || user.email || user.id}”为启用状态吗？`
+        : `确定将用户“${user.nickname || user.email || user.id}”标记为待完善吗？`;
 }
 
 function isProfileStatus(value: string): value is ProfileStatus {

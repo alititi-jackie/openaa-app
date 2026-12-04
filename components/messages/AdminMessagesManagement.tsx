@@ -261,12 +261,24 @@ function FeedbackCard({ item }: { item: AdminFeedbackItem }) {
                   <AdminActionForm action={markFeedbackViewed} submitLabel="已查看" className="contents">
                     <input type="hidden" name="id" value={item.id} />
                   </AdminActionForm>
-                  <AdminActionForm action={softDeleteFeedback} submitLabel="查看并删除" className="contents" submitClassName={dangerActionClassName}>
+                  <AdminActionForm
+                    action={softDeleteFeedback}
+                    submitLabel="查看并删除"
+                    className="contents"
+                    submitClassName={dangerActionClassName}
+                    confirm={{ title: "确认删除这条反馈？", description: "删除后这条反馈会移到『已删除』里。", confirmLabel: "确认删除" }}
+                  >
                     <input type="hidden" name="id" value={item.id} />
                   </AdminActionForm>
                 </>
               ) : item.status === "viewed" ? (
-                <AdminActionForm action={softDeleteFeedback} submitLabel="删除" className="contents" submitClassName={dangerActionClassName}>
+                <AdminActionForm
+                  action={softDeleteFeedback}
+                  submitLabel="删除"
+                  className="contents"
+                  submitClassName={dangerActionClassName}
+                  confirm={{ title: "确认删除这条反馈？", description: "删除后这条反馈会移到『已删除』里。", confirmLabel: "确认删除" }}
+                >
                   <input type="hidden" name="id" value={item.id} />
                 </AdminActionForm>
               ) : null}
@@ -335,7 +347,13 @@ function UserContactCard({ user }: { user: AdminUserSummary }) {
 
 function DeleteReportButton({ id }: { id: string }) {
   return (
-    <AdminActionForm action={softDeleteMessageReport} submitLabel="删除" className="contents" submitClassName={dangerActionClassName}>
+    <AdminActionForm
+      action={softDeleteMessageReport}
+      submitLabel="删除"
+      className="contents"
+      submitClassName={dangerActionClassName}
+      confirm={{ title: "确认删除这条举报？", description: "删除后这条举报会移到『已删除』里。", confirmLabel: "确认删除" }}
+    >
       <input type="hidden" name="id" value={id} />
     </AdminActionForm>
   );

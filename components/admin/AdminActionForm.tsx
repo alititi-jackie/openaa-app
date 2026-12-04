@@ -1,10 +1,17 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useActionState, useEffect } from "react";
+import type { FormEvent, ReactNode } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
 import type { AdminHomeActionState } from "@/features/admin-home/types";
 
 const initialState: AdminHomeActionState = { ok: true, message: "" };
+
+export type AdminActionConfirmConfig = {
+  title: string;
+  description?: string;
+  confirmLabel?: string;
+};
 
 export function AdminActionForm({
   action,
@@ -15,6 +22,7 @@ export function AdminActionForm({
   footerClassName = "flex flex-wrap items-center gap-3",
   footerStart,
   onSuccess,
+  confirm,
 }: {
   action: (state: AdminHomeActionState, formData: FormData) => Promise<AdminHomeActionState>;
   children: ReactNode;
@@ -24,8 +32,11 @@ export function AdminActionForm({
   footerClassName?: string;
   footerStart?: ReactNode;
   onSuccess?: () => void;
+  confirm?: AdminActionConfirmConfig;
 }) {
   const [state, formAction, pending] = useActionState(action, initialState);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const pendingFormDataRef = useRef<FormData | null>(null);
 
   useEffect(() => {
     if (state.ok && state.message) {
@@ -33,25 +44,58 @@ export function AdminActionForm({
     }
   }, [onSuccess, state]);
 
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    if (!confirm) return;
+    event.preventDefault();
+    pendingFormDataRef.current = new FormData(event.currentTarget);
+    setConfirmOpen(true);
+  }
+
+  function handleConfirm() {
+    const formData = pendingFormDataRef.current;
+    pendingFormDataRef.current = null;
+    setConfirmOpen(false);
+    if (formData) formAction(formData);
+  }
+
+  function handleCancel() {
+    pendingFormDataRef.current = null;
+    setConfirmOpen(false);
+  }
+
   return (
-    <form action={formAction} className={className}>
-      {children}
-      <div className={footerClassName}>
-        {footerStart}
-        {submitLabel ? (
-          <button
-            type="submit"
-            disabled={pending}
-            className={submitClassName}
-          >
-            {pending ? "保存中..." : submitLabel}
-          </button>
-        ) : null}
-        {state.message ? (
-          <p className={state.ok ? "text-sm font-semibold text-emerald-700" : "text-sm font-semibold text-red-600"}>{state.message}</p>
-        ) : null}
-      </div>
-    </form>
+    <>
+      <form action={formAction} onSubmit={handleSubmit} className={className}>
+        {children}
+        <div className={footerClassName}>
+          {footerStart}
+          {submitLabel ? (
+            <button
+              type="submit"
+              disabled={pending}
+              className={submitClassName}
+            >
+              {pending ? "保存中..." : submitLabel}
+            </button>
+          ) : null}
+          {state.message ? (
+            <p className={state.ok ? "text-sm font-semibold text-emerald-700" : "text-sm font-semibold text-red-600"}>{state.message}</p>
+          ) : null}
+        </div>
+      </form>
+      {confirm ? (
+        <AdminConfirmDialog
+          open={confirmOpen}
+          title={confirm.title}
+          description={confirm.description}
+          confirmLabel={confirm.confirmLabel ?? "确认删除"}
+          tone="danger"
+          pending={pending}
+          onCancel={handleCancel}
+          onConfirm={handleConfirm}
+        />
+      ) : null}
+    </>
   );
 }
 

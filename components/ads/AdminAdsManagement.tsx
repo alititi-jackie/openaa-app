@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 
 import { AdminCollapsibleCard } from "@/components/admin/AdminCollapsibleCard";
+import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
 import { AdminDateRangeFields, toAdminDateInputValue } from "@/components/admin/AdminDateRangeFields";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { AdminHighlightCard } from "@/components/admin/AdminHighlightCard";
@@ -727,6 +728,9 @@ function AdListItem({ ad, onEdit }: { ad: AdminAdRow; onEdit: () => void }) {
   const actionState = useMemo<AdminHomeActionState>(() => ({ ok: true, message: "" }), []);
   const [, toggleAction, togglePending] = useActionState(toggleAdActive, actionState);
   const [, deleteAction, deletePending] = useActionState(deleteAd, actionState);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const deleteFormRef = useRef<HTMLFormElement>(null);
+  const deleteConfirmedRef = useRef(false);
 
   return (
     <AdminHighlightCard>
@@ -794,11 +798,15 @@ function AdListItem({ ad, onEdit }: { ad: AdminAdRow; onEdit: () => void }) {
               </button>
             </form>
             <form
+              ref={deleteFormRef}
               action={deleteAction}
               onSubmit={(event) => {
-                if (!window.confirm(`确认删除广告“${ad.title}”吗？删除后前台将不再展示。`)) {
-                  event.preventDefault();
+                if (deleteConfirmedRef.current) {
+                  deleteConfirmedRef.current = false;
+                  return;
                 }
+                event.preventDefault();
+                setDeleteConfirmOpen(true);
               }}
             >
               <input type="hidden" name="id" value={ad.id} />
@@ -810,6 +818,20 @@ function AdListItem({ ad, onEdit }: { ad: AdminAdRow; onEdit: () => void }) {
                 删除
               </button>
             </form>
+            <AdminConfirmDialog
+              open={deleteConfirmOpen}
+              title="确认删除广告？"
+              description={`确认删除广告“${ad.title}”吗？删除后前台将不再展示。`}
+              confirmLabel="确认删除"
+              tone="danger"
+              pending={deletePending}
+              onCancel={() => setDeleteConfirmOpen(false)}
+              onConfirm={() => {
+                deleteConfirmedRef.current = true;
+                setDeleteConfirmOpen(false);
+                deleteFormRef.current?.requestSubmit();
+              }}
+            />
           </div>
         </div>
       </div>

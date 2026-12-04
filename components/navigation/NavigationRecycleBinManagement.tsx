@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { AdminCheckbox } from "@/components/admin/AdminActionForm";
 import { AdminEmptyState } from "@/components/admin/AdminEmptyState";
 import { permanentlyDeleteNavigationLink, restoreNavigationLink, type NavigationActionState } from "@/features/navigation/actions";
 import type { NavigationLink } from "@/features/navigation/types";
@@ -62,8 +63,9 @@ function NavigationRecycleBinRow({ link, canPermanentDelete }: { link: Navigatio
                 </button>
               </form>
               {canPermanentDelete ? (
-                <form action={deleteAction}>
+                <form action={deleteAction} className="grid gap-2 rounded-xl bg-white p-2 ring-1 ring-red-100">
                   <input type="hidden" name="id" value={link.id} />
+                  <AdminCheckbox name="confirm_permanent_delete" label="确认永久删除" />
                   <button type="submit" disabled={deletePending} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-red-600 px-3 py-2 text-sm font-black text-white disabled:opacity-60">
                     {deletePending ? "删除中..." : "永久删除"}
                   </button>
