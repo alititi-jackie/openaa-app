@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 export const DMV_SHARE_URL = "https://openaa.com/dmv";
 export const DMV_SHARE_URL_LABEL = "openaa.com/dmv";
 export const DMV_SHARE_BRAND = "OpenAA · DMV 中英文题库";
-export const DMV_SHARE_CTA = "扫码去练练，争取一次过";
+export const DMV_SHARE_CTA = "免费练题，扫码试试！";
 export const DMV_SHARE_FILENAME = "openaa-dmv-exam-result.png";
 
 export type ExamShareCardData = {
@@ -36,7 +36,7 @@ export function formatExamDate(date: Date): string {
 }
 
 export function buildExamShareText(data: ExamShareCardData): string {
-  return `我在 OpenAA DMV 模拟考试中答对 ${data.correct}/${data.total} 题，交通标志 ${data.signCorrect}/${data.signTotal}，${data.passed ? "通过" : "继续练习"}。${DMV_SHARE_CTA}：${DMV_SHARE_URL}`;
+  return `我在 OpenAA DMV 模拟考试中答对 ${data.correct}/${data.total} 题，交通标志 ${data.signCorrect}/${data.signTotal}，${data.passed ? "通过" : "继续练习"}。${DMV_SHARE_CTA} ${DMV_SHARE_URL}`;
 }
 
 const CARD_WIDTH = 1080;

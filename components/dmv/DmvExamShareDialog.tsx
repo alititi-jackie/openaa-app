@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 import { DMV_SHARE_FILENAME, buildExamShareCard, buildExamShareText, type ExamShareCardData } from "@/components/dmv/dmvShareCard";
 import { useDmvSharePreference } from "@/components/dmv/dmvSharePreference";
 
@@ -79,7 +80,8 @@ export function DmvExamShareDialog({ open, onClose, result, durationSeconds, fin
     document.body.appendChild(anchor);
     anchor.click();
     document.body.removeChild(anchor);
-    setMessage("图片已保存");
+    // 保存已触发就直接关弹窗，不再多一步手动关闭。
+    onClose();
   }
 
   async function shareImage() {
@@ -90,7 +92,8 @@ export function DmvExamShareDialog({ open, onClose, result, durationSeconds, fin
     if (typeof navigator !== "undefined" && navigator.share && navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({ files: [file], text });
-        setMessage("已打开系统分享");
+        // 分享成功直接关弹窗；用户在系统面板里取消时留着弹窗，方便改存图片。
+        onClose();
         return;
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") {
@@ -100,7 +103,6 @@ export function DmvExamShareDialog({ open, onClose, result, durationSeconds, fin
       }
     }
     downloadImage();
-    setMessage("当前浏览器不支持直接分享，已为你保存图片");
   }
 
   return (
@@ -108,13 +110,21 @@ export function DmvExamShareDialog({ open, onClose, result, durationSeconds, fin
       <div role="dialog" aria-modal="true" aria-label="分享成绩" className="max-h-full w-full max-w-[360px] overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
         <p className="text-center text-[17px] font-semibold leading-7 text-zinc-950">分享成绩</p>
 
-        <div className="mt-4 overflow-hidden rounded-xl border border-slate-100">
+        <div className="relative mt-4 overflow-hidden rounded-xl border border-slate-100">
           {imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={imageUrl} alt="模拟考试成绩图卡预览" className="block w-full" />
           ) : (
             <div className="grid aspect-[4/5] place-items-center bg-slate-50 text-sm font-bold text-slate-400">图卡生成中…</div>
           )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="关闭"
+            className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-black/45 text-white transition hover:bg-black/60"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
 
         <div className="mt-4 flex items-center justify-between gap-3">
@@ -141,9 +151,6 @@ export function DmvExamShareDialog({ open, onClose, result, durationSeconds, fin
           </button>
         </div>
         {message ? <p className="mt-3 text-center text-xs font-bold text-blue-600">{message}</p> : null}
-        <button type="button" onClick={onClose} className="mt-3 min-h-10 w-full rounded-xl px-4 text-sm font-semibold text-slate-500 transition hover:bg-slate-50">
-          关闭
-        </button>
       </div>
     </div>
   );

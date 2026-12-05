@@ -16,7 +16,7 @@ test('share card fixed copy matches the approved wording', () => {
   assert.equal(DMV_SHARE_URL, 'https://openaa.com/dmv');
   assert.equal(DMV_SHARE_URL_LABEL, 'openaa.com/dmv');
   assert.equal(DMV_SHARE_BRAND, 'OpenAA · DMV 中英文题库');
-  assert.equal(DMV_SHARE_CTA, '扫码去练练，争取一次过');
+  assert.equal(DMV_SHARE_CTA, '免费练题，扫码试试！');
 });
 
 test('formatExamDuration renders seconds, whole minutes and mixed durations', () => {
