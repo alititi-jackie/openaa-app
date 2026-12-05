@@ -128,3 +128,19 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ ok: true });
 }
+
+export async function DELETE() {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
+
+  if (!supabase || !user) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  await supabase.from("dmv_question_states").delete().eq("user_id", user.id).eq("state_code", STATE_CODE);
+  await supabase.from("dmv_practice_progress").delete().eq("user_id", user.id).eq("state_code", STATE_CODE);
+
+  return NextResponse.json({ ok: true });
+}

@@ -115,32 +115,34 @@ export function DmvQuestionsBrowser({ questions }: DmvQuestionsBrowserProps) {
         ref={questionBrowserRef}
         className="sticky top-[69px] z-40 scroll-mt-[69px] rounded-t-2xl border border-slate-100 bg-white px-3 pb-1 pt-2 shadow-sm"
       >
-        <div className="flex items-center gap-2">
-          <h2 className="text-base font-bold text-zinc-900">查看题库</h2>
-          <button
-            type="button"
-            onClick={() => setRevealAnswer((current) => !current)}
-            aria-pressed={revealAnswer}
-            className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors active:scale-[0.98] ${
-              revealAnswer ? "bg-blue-600 text-white" : "bg-zinc-100 text-zinc-600"
-            }`}
-          >
-            {revealAnswer ? <Eye size={12} aria-hidden="true" /> : <EyeOff size={12} aria-hidden="true" />}
-            {revealAnswer ? "显示答案" : "隐藏答案"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setFavoritesOnly((current) => !current)}
-            aria-pressed={favoritesOnly}
-            className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors active:scale-[0.98] ${
-              favoritesOnly ? "bg-amber-500 text-white" : "bg-zinc-100 text-zinc-600"
-            }`}
-          >
-            ★ 只看收藏
-          </button>
-          <span className="ml-auto">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="shrink-0 whitespace-nowrap text-base font-bold text-zinc-900">完整题库</h2>
+          <span className="order-2 ml-auto sm:order-3">
             <DmvLanguageToggle />
           </span>
+          <div className="order-3 flex w-full items-center gap-2 sm:order-2 sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setRevealAnswer((current) => !current)}
+              aria-pressed={revealAnswer}
+              className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors active:scale-[0.98] ${
+                revealAnswer ? "bg-blue-600 text-white" : "bg-zinc-100 text-zinc-600"
+              }`}
+            >
+              {revealAnswer ? <Eye size={12} aria-hidden="true" /> : <EyeOff size={12} aria-hidden="true" />}
+              {revealAnswer ? "显示答案" : "隐藏答案"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFavoritesOnly((current) => !current)}
+              aria-pressed={favoritesOnly}
+              className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors active:scale-[0.98] ${
+                favoritesOnly ? "bg-amber-500 text-white" : "bg-zinc-100 text-zinc-600"
+              }`}
+            >
+              ★ 只看收藏
+            </button>
+          </div>
         </div>
         <HorizontalPillTabs
           className="mt-1"

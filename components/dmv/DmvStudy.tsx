@@ -2,6 +2,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  DMV_EXAM_RESULT_KEY,
+  DMV_PRACTICE_PROGRESS_KEY,
+  DMV_PRACTICE_RESULT_KEY,
   readQuestionStates,
   recordAnswerInStates,
   savePracticeProgress,
@@ -38,6 +41,7 @@ type DmvStudyContextValue = {
   recordAnswer: (id: string, correct: boolean) => void;
   toggleFavorite: (id: string) => void;
   clearWrong: () => void;
+  clearAllData: () => Promise<void>;
   syncPracticeProgress: (progress: { currentIndex: number; total: number; answered: number; correct: number }) => void;
   recordExamAttempt: (attempt: DmvExamAttemptInput) => void;
 };
@@ -236,6 +240,26 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
     scheduleFlush();
   }, [scheduleFlush]);
 
+  const clearAllData = useCallback(async () => {
+    if (flushTimerRef.current) window.clearTimeout(flushTimerRef.current);
+    dirtyRef.current = new Set();
+    progressRef.current = null;
+    statesRef.current = {};
+    setStates({});
+    saveQuestionStates({});
+    try {
+      window.localStorage.removeItem(DMV_PRACTICE_PROGRESS_KEY);
+      window.localStorage.removeItem(DMV_PRACTICE_RESULT_KEY);
+      window.localStorage.removeItem(DMV_EXAM_RESULT_KEY);
+    } catch {}
+    if (authenticatedRef.current === true) {
+      await Promise.all([
+        fetch("/api/dmv/state", { method: "DELETE", credentials: "same-origin" }).catch(() => {}),
+        fetch("/api/dmv/attempts", { method: "DELETE", credentials: "same-origin" }).catch(() => {}),
+      ]);
+    }
+  }, []);
+
   const syncPracticeProgress = useCallback(
     (progress: { currentIndex: number; total: number; answered: number; correct: number }) => {
       savePracticeProgress(progress);
@@ -267,10 +291,11 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
       recordAnswer,
       toggleFavorite,
       clearWrong,
+      clearAllData,
       syncPracticeProgress,
       recordExamAttempt,
     };
-  }, [states, ready, authenticated, recordAnswer, toggleFavorite, clearWrong, syncPracticeProgress, recordExamAttempt]);
+  }, [states, ready, authenticated, recordAnswer, toggleFavorite, clearWrong, clearAllData, syncPracticeProgress, recordExamAttempt]);
 
   return <DmvStudyContext.Provider value={value}>{children}</DmvStudyContext.Provider>;
 }

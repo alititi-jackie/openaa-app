@@ -52,7 +52,7 @@ export function DmvLanguageToggle({ className = "" }: { className?: string }) {
           key={option.value}
           type="button"
           onClick={() => setMode(option.value)}
-          className={`min-h-8 rounded-full px-3 text-xs font-black transition ${
+          className={`min-h-8 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-black transition ${
             mode === option.value ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-100"
           }`}
         >

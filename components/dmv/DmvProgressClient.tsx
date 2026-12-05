@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DetailBackButton } from "@/components/common/DetailBackButton";
 import { DmvStatCard } from "@/components/dmv/DmvStatCard";
+import { ProfilePostConfirmDialog } from "@/components/posts/ProfilePostConfirmDialog";
 import { useDmvStudy } from "@/components/dmv/DmvStudy";
 import { getDmvCategoryLabel } from "@/components/dmv/dmvCategoryLabels";
 import type { DmvQuestion } from "@/features/dmv/types";
@@ -20,9 +21,12 @@ type ExamAttempt = {
 };
 
 export function DmvProgressClient({ questions }: { questions: DmvQuestion[] }) {
-  const { states, wrongIds, favoriteIds, ready } = useDmvStudy();
+  const { states, wrongIds, favoriteIds, ready, clearAllData } = useDmvStudy();
   const [attempts, setAttempts] = useState<ExamAttempt[]>([]);
   const [attemptsLoaded, setAttemptsLoaded] = useState(false);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [cleared, setCleared] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,6 +95,17 @@ export function DmvProgressClient({ questions }: { questions: DmvQuestion[] }) {
   }, [questions, favoriteIds]);
 
   const passedCount = attempts.filter((attempt) => attempt.passed).length;
+
+  const hasAnyData = stats.uniqueAnswered > 0 || wrongIds.length > 0 || favoriteIds.length > 0 || attempts.length > 0;
+
+  const handleClearAll = async () => {
+    setClearing(true);
+    await clearAllData();
+    setAttempts([]);
+    setClearing(false);
+    setConfirmClearOpen(false);
+    setCleared(true);
+  };
 
   return (
     <div className="space-y-4">
@@ -217,6 +232,37 @@ export function DmvProgressClient({ questions }: { questions: DmvQuestion[] }) {
           </div>
         )}
       </section>
+
+      <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+        <h2 className="text-base font-black text-slate-950">数据管理</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-500">
+          清空后，错题、收藏、答题统计、练习进度和模考记录都会被删除，本机和账号云端一起清，清空后无法恢复。
+        </p>
+        {cleared ? (
+          <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-bold text-emerald-700">学习数据已清空。</p>
+        ) : (
+          <button
+            type="button"
+            disabled={!hasAnyData || clearing}
+            onClick={() => setConfirmClearOpen(true)}
+            className="mt-3 rounded-full border border-red-200 bg-white px-4 py-2 text-sm font-bold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-300 disabled:hover:bg-white"
+          >
+            清空学习数据
+          </button>
+        )}
+        {!hasAnyData && !cleared ? <p className="mt-2 text-xs font-bold text-slate-400">暂无学习数据可清空。</p> : null}
+      </section>
+
+      <ProfilePostConfirmDialog
+        open={confirmClearOpen}
+        title="清空学习数据？"
+        description="错题、收藏、答题统计、练习进度和模考记录都会被删除，本机和云端一起清，无法恢复。"
+        confirmLabel="清空"
+        confirmTone="danger"
+        pending={clearing}
+        onCancel={() => setConfirmClearOpen(false)}
+        onConfirm={handleClearAll}
+      />
     </div>
   );
 }

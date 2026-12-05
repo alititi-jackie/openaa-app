@@ -23,6 +23,7 @@ import { DmvGateDialog, DMV_FREE_URLS } from "@/components/dmv/DmvGate";
 import { useDmvStudy } from "@/components/dmv/DmvStudy";
 import { DmvFaqSection, DmvLearningDisclaimerCard, DmvSeoContentSection } from "@/components/dmv/DmvBottomSections";
 import { DmvHorizontalNav } from "@/components/dmv/DmvHorizontalNav";
+import { DmvLanguageToggle } from "@/components/dmv/DmvLanguage";
 import { dmvSeoContent } from "@/components/dmv/dmvSeoContent";
 import { ChannelHero } from "@/components/posts/ChannelHero";
 import { DetailShareCard } from "@/components/posts/DetailShareCard";
@@ -41,7 +42,7 @@ type DmvHomeClientProps = {
 
 const practiceCards = [
   {
-    title: "查看题库",
+    title: "完整题库",
     desc: "按分类筛选与搜索，支持边看边做题。",
     href: "/dmv/questions",
     Icon: BookMarked,
@@ -228,7 +229,7 @@ const GATE_FREE_URLS: Record<string, string> = {
 export function DmvHomeClient({ questionCount, guides }: DmvHomeClientProps) {
   const [modalStep, setModalStep] = useState<number | null>(null);
   const processStepTitles = useMemo(() => processDetails.map((step) => step.title), []);
-  const { authenticated, states, wrongIds, favoriteIds } = useDmvStudy();
+  const { authenticated, ready, states, wrongIds, favoriteIds } = useDmvStudy();
   const [gateFreeHref, setGateFreeHref] = useState<string | null>(null);
   const practicedCount = useMemo(() => Object.values(states).filter((state) => state.answered > 0).length, [states]);
 
@@ -250,7 +251,7 @@ export function DmvHomeClient({ questionCount, guides }: DmvHomeClientProps) {
       <DmvHorizontalNav activeValue="tools" />
 
       <section className="rounded-2xl border border-blue-100 bg-gradient-to-b from-blue-50 to-white p-4 shadow-sm">
-        <h2 className="text-base font-black text-slate-950">这里是登录版 · 功能更完整</h2>
+        <h2 className="text-base font-black text-slate-950">登录版 · 功能更完整</h2>
         <p className="mt-1.5 text-sm leading-6 text-slate-600">
           登录 OpenAA 后使用本页题库：错题、收藏和练习进度同步到你的账号，换设备接着练；还有错题回炉（连续答对 2 次移出）、中英双语题库、学习统计和通过率评估。
         </p>
@@ -258,15 +259,15 @@ export function DmvHomeClient({ questionCount, guides }: DmvHomeClientProps) {
           href="https://dmv.openaa.com/ny/"
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-3 inline-flex items-center gap-1 rounded-full bg-blue-600 px-3.5 py-2 text-sm font-bold text-white transition active:scale-[0.98]"
+          className="mt-3 inline-flex items-center gap-1 rounded-full border border-blue-200 bg-white px-3.5 py-2 text-sm font-bold text-blue-700 transition hover:bg-blue-50 active:scale-[0.98]"
         >
-          不想登录？去免登录版直接练
+          免登录直接练
           <ArrowRight size={14} />
         </a>
         <p className="mt-2 text-xs leading-5 text-slate-400">免登录版不用注册、打开就练；练习进度只保存在当前浏览器里。</p>
       </section>
 
-      {authenticated === true ? (
+      {authenticated === true && ready && (practicedCount > 0 || wrongIds.length > 0 || favoriteIds.length > 0) ? (
         <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-black text-slate-950">我的学习</h2>
@@ -293,8 +294,14 @@ export function DmvHomeClient({ questionCount, guides }: DmvHomeClientProps) {
       ) : null}
 
       <section id="dmv-practice-section" className="scroll-mt-[132px]">
-        <h2 className="text-base font-black text-slate-950">纽约 DMV 笔试练习</h2>
-        <p className="mt-1 text-xs text-slate-500">中文题库 · {questionCount} 题 · 登录版 · 错题进度云端同步</p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h2 className="text-base font-black text-slate-950">纽约 DMV 笔试练习</h2>
+          <span className="ml-auto inline-flex items-center gap-2">
+            <span className="text-xs font-bold text-slate-500">题目语言</span>
+            <DmvLanguageToggle />
+          </span>
+        </div>
+        <p className="mt-1 text-xs text-slate-500">完整题库 · {questionCount} 题 · 中英双语三档可选 · 登录版 · 错题进度云端同步</p>
         <div className="mt-3 grid grid-cols-2 gap-3">
           {practiceCards.map((card) => (
             <PracticeCard key={card.title} card={card} onClick={guardEntry(card.href)} />
