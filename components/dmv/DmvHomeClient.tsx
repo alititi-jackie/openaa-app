@@ -24,6 +24,7 @@ import { useDmvStudy } from "@/components/dmv/DmvStudy";
 import { DmvFaqSection, DmvLearningDisclaimerCard, DmvSeoContentSection } from "@/components/dmv/DmvBottomSections";
 import { DmvHorizontalNav } from "@/components/dmv/DmvHorizontalNav";
 import { DmvLanguageToggle } from "@/components/dmv/DmvLanguage";
+import { ProfilePostConfirmDialog } from "@/components/posts/ProfilePostConfirmDialog";
 import { dmvSeoContent } from "@/components/dmv/dmvSeoContent";
 import { ChannelHero } from "@/components/posts/ChannelHero";
 import { DetailShareCard } from "@/components/posts/DetailShareCard";
@@ -229,9 +230,18 @@ const GATE_FREE_URLS: Record<string, string> = {
 export function DmvHomeClient({ questionCount, guides }: DmvHomeClientProps) {
   const [modalStep, setModalStep] = useState<number | null>(null);
   const processStepTitles = useMemo(() => processDetails.map((step) => step.title), []);
-  const { authenticated, ready, states, wrongIds, favoriteIds } = useDmvStudy();
+  const { authenticated, ready, states, wrongIds, favoriteIds, clearAllData } = useDmvStudy();
   const [gateFreeHref, setGateFreeHref] = useState<string | null>(null);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const practicedCount = useMemo(() => Object.values(states).filter((state) => state.answered > 0).length, [states]);
+
+  const handleClearAll = async () => {
+    setClearing(true);
+    await clearAllData();
+    setClearing(false);
+    setConfirmClearOpen(false);
+  };
 
   function guardEntry(href: string) {
     return (event: React.MouseEvent) => {
@@ -270,26 +280,45 @@ export function DmvHomeClient({ questionCount, guides }: DmvHomeClientProps) {
       {authenticated === true && ready && (practicedCount > 0 || wrongIds.length > 0 || favoriteIds.length > 0) ? (
         <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-black text-slate-950">我的学习</h2>
+            <div className="flex items-center gap-3">
+              <h2 className="text-base font-black text-slate-950">我的学习</h2>
+              <button
+                type="button"
+                onClick={() => setConfirmClearOpen(true)}
+                className="text-xs font-bold text-red-500 transition hover:text-red-600 active:scale-[0.98]"
+              >
+                清空学习数据
+              </button>
+            </div>
             <Link href="/dmv/progress" className="inline-flex items-center gap-1 text-sm font-black text-blue-600">
               学习统计
               <ArrowRight size={14} />
             </Link>
           </div>
           <div className="mt-3 grid grid-cols-3 gap-3 text-center">
-            <div className="rounded-xl bg-slate-50 px-2 py-3">
+            <Link href="/dmv/progress" className="rounded-xl bg-slate-50 px-2 py-3 transition active:scale-[0.98]">
               <p className="text-lg font-black text-slate-950">{practicedCount}</p>
               <p className="mt-0.5 text-xs font-bold text-slate-500">已练题目</p>
-            </div>
-            <div className="rounded-xl bg-red-50 px-2 py-3">
+            </Link>
+            <Link href="/dmv/wrong-questions" className="rounded-xl bg-red-50 px-2 py-3 transition active:scale-[0.98]">
               <p className="text-lg font-black text-red-600">{wrongIds.length}</p>
               <p className="mt-0.5 text-xs font-bold text-slate-500">当前错题</p>
-            </div>
-            <div className="rounded-xl bg-amber-50 px-2 py-3">
+            </Link>
+            <Link href="/dmv/questions?fav=1" className="rounded-xl bg-amber-50 px-2 py-3 transition active:scale-[0.98]">
               <p className="text-lg font-black text-amber-600">{favoriteIds.length}</p>
               <p className="mt-0.5 text-xs font-bold text-slate-500">我的收藏</p>
-            </div>
+            </Link>
           </div>
+          <ProfilePostConfirmDialog
+            open={confirmClearOpen}
+            title="清空学习数据？"
+            description="错题、收藏、答题统计、练习进度和模考记录都会被删除，本机和云端一起清，无法恢复。"
+            confirmLabel="清空"
+            confirmTone="danger"
+            pending={clearing}
+            onCancel={() => setConfirmClearOpen(false)}
+            onConfirm={handleClearAll}
+          />
         </section>
       ) : null}
 

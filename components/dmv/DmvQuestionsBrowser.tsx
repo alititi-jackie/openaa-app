@@ -15,6 +15,7 @@ import type { DmvQuestion } from "@/features/dmv/types";
 
 type DmvQuestionsBrowserProps = {
   questions: DmvQuestion[];
+  initialFavoritesOnly?: boolean;
 };
 
 const questionBrowserFaq = [
@@ -50,10 +51,10 @@ function getElementDocumentTop(element: HTMLElement) {
   return top;
 }
 
-export function DmvQuestionsBrowser({ questions }: DmvQuestionsBrowserProps) {
+export function DmvQuestionsBrowser({ questions, initialFavoritesOnly }: DmvQuestionsBrowserProps) {
   const { recordAnswer, favoriteIds } = useDmvStudy();
   const [category, setCategory] = useState("all");
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [favoritesOnly, setFavoritesOnly] = useState(Boolean(initialFavoritesOnly));
   const [search, setSearch] = useState("");
   const [revealAnswer, setRevealAnswer] = useState(false);
   const [selectedById, setSelectedById] = useState<Record<string, number>>({});

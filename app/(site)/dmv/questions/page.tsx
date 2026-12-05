@@ -19,7 +19,12 @@ export const metadata = buildPageMetadata({
   path: "/dmv/questions",
 });
 
-export default async function DmvQuestionsPage() {
+export default async function DmvQuestionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ fav?: string }>;
+}) {
+  const { fav } = await searchParams;
   const bank = await getDmvQuestionBank();
 
   return (
@@ -48,7 +53,7 @@ export default async function DmvQuestionsPage() {
       />
       <DmvHorizontalNav activeValue="questions" />
       <DmvAuthGate freeHref={DMV_FREE_URLS.questions}>
-        <DmvQuestionsBrowser questions={bank.questions} />
+        <DmvQuestionsBrowser questions={bank.questions} initialFavoritesOnly={fav === "1"} />
       </DmvAuthGate>
       <DmvLearningDisclaimerCard />
       <DmvSeoContentSection {...dmvSeoContent.questions} />

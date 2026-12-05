@@ -114,8 +114,21 @@ export function DmvProgressClient({ questions }: { questions: DmvQuestion[] }) {
       </div>
 
       <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-        <h1 className="text-xl font-black text-slate-950">我的学习统计</h1>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h1 className="text-xl font-black text-slate-950">我的学习统计</h1>
+          <button
+            type="button"
+            disabled={!hasAnyData || clearing}
+            onClick={() => setConfirmClearOpen(true)}
+            className="rounded-full border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-300 disabled:hover:bg-white"
+          >
+            清空学习数据
+          </button>
+        </div>
         <p className="mt-1 text-sm leading-6 text-slate-500">数据来自你的 OpenAA 账号，在任何设备登录都能看到。</p>
+        {cleared ? (
+          <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-bold text-emerald-700">学习数据已清空。</p>
+        ) : null}
 
         <div className="mt-4 grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
           <DmvStatCard label="已练题目" value={`${stats.uniqueAnswered} / ${questions.length}`} tone="blue" shadow={false} />
