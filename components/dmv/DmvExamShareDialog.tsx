@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { DMV_SHARE_FILENAME, buildExamShareCard, buildExamShareText, type ExamShareCardData } from "@/components/dmv/dmvShareCard";
+import { DMV_SHARE_FILENAME, buildExamShareCard } from "@/components/dmv/dmvShareCard";
 import { useDmvSharePreference } from "@/components/dmv/dmvSharePreference";
 
 type DmvExamShareDialogProps = {
@@ -25,10 +25,6 @@ export function DmvExamShareDialog({ open, onClose, result, durationSeconds, fin
   const [message, setMessage] = useState("");
   const blobRef = useRef<Blob | null>(null);
   const urlRef = useRef<string | null>(null);
-
-  function currentCardData(): ExamShareCardData {
-    return { ...result, durationSeconds, finishedAt, showName, nickname };
-  }
 
   useEffect(() => {
     if (!open) return;
@@ -87,11 +83,12 @@ export function DmvExamShareDialog({ open, onClose, result, durationSeconds, fin
   async function shareImage() {
     const blob = blobRef.current;
     if (!blob) return;
-    const text = buildExamShareText(currentCardData());
     const file = new File([blob], DMV_SHARE_FILENAME, { type: "image/png" });
     if (typeof navigator !== "undefined" && navigator.share && navigator.canShare?.({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], text });
+        // 只传图片不带文字：带文字时微信等 App 会优先发文字、把图缩成附件。
+        // 链接和二维码都印在图上，文字本来就多余。
+        await navigator.share({ files: [file] });
         // 分享成功直接关弹窗；用户在系统面板里取消时留着弹窗，方便改存图片。
         onClose();
         return;
