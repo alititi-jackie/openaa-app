@@ -39,10 +39,10 @@ export async function GET() {
   } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
 
   if (!supabase || !user) {
-    return NextResponse.json({ authenticated: false, states: [], progress: null });
+    return NextResponse.json({ authenticated: false, states: [], progress: null, lang: null });
   }
 
-  const [statesResult, progressResult] = await Promise.all([
+  const [statesResult, progressResult, preferenceResult] = await Promise.all([
     supabase
       .from("dmv_question_states")
       .select("question_key,is_wrong,is_favorite,correct_streak,times_answered,times_correct")
@@ -51,6 +51,12 @@ export async function GET() {
     supabase
       .from("dmv_practice_progress")
       .select("snapshot")
+      .eq("user_id", user.id)
+      .eq("state_code", STATE_CODE)
+      .maybeSingle(),
+    supabase
+      .from("dmv_user_preferences")
+      .select("lang")
       .eq("user_id", user.id)
       .eq("state_code", STATE_CODE)
       .maybeSingle(),
@@ -67,6 +73,7 @@ export async function GET() {
       timesCorrect: row.times_correct,
     })),
     progress: progressResult.data?.snapshot ?? null,
+    lang: preferenceResult.data?.lang ?? null,
   });
 }
 
@@ -123,6 +130,21 @@ export async function POST(request: Request) {
     );
     if (error) {
       return NextResponse.json({ error: "progress_upsert_failed" }, { status: 500 });
+    }
+  }
+
+  if (record.lang === "zh" || record.lang === "bi" || record.lang === "en") {
+    const { error } = await supabase.from("dmv_user_preferences").upsert(
+      {
+        user_id: user.id,
+        state_code: STATE_CODE,
+        lang: record.lang,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,state_code" },
+    );
+    if (error) {
+      return NextResponse.json({ error: "preference_upsert_failed" }, { status: 500 });
     }
   }
 
