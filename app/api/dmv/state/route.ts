@@ -39,10 +39,10 @@ export async function GET() {
   } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
 
   if (!supabase || !user) {
-    return NextResponse.json({ authenticated: false, states: [], progress: null, lang: null });
+    return NextResponse.json({ authenticated: false, states: [], progress: null, lang: null, shareShowName: null, nickname: null });
   }
 
-  const [statesResult, progressResult, preferenceResult] = await Promise.all([
+  const [statesResult, progressResult, preferenceResult, profileResult] = await Promise.all([
     supabase
       .from("dmv_question_states")
       .select("question_key,is_wrong,is_favorite,correct_streak,times_answered,times_correct,updated_at")
@@ -56,10 +56,11 @@ export async function GET() {
       .maybeSingle(),
     supabase
       .from("dmv_user_preferences")
-      .select("lang,cleared_at")
+      .select("lang,cleared_at,share_show_name")
       .eq("user_id", user.id)
       .eq("state_code", STATE_CODE)
       .maybeSingle(),
+    supabase.from("profiles").select("nickname").eq("id", user.id).maybeSingle(),
   ]);
 
   return NextResponse.json({
@@ -76,6 +77,8 @@ export async function GET() {
     progress: progressResult.data?.snapshot ?? null,
     lang: preferenceResult.data?.lang ?? null,
     clearedAt: preferenceResult.data?.cleared_at ?? null,
+    shareShowName: preferenceResult.data?.share_show_name ?? null,
+    nickname: profileResult.data?.nickname ?? null,
   });
 }
 
@@ -145,6 +148,21 @@ export async function POST(request: Request) {
         user_id: user.id,
         state_code: STATE_CODE,
         lang: record.lang,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,state_code" },
+    );
+    if (error) {
+      return NextResponse.json({ error: "preference_upsert_failed" }, { status: 500 });
+    }
+  }
+
+  if (typeof record.shareShowName === "boolean") {
+    const { error } = await supabase.from("dmv_user_preferences").upsert(
+      {
+        user_id: user.id,
+        state_code: STATE_CODE,
+        share_show_name: record.shareShowName,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "user_id,state_code" },

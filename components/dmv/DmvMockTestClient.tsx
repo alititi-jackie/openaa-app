@@ -17,6 +17,7 @@ import { dmvSeoContent } from "@/components/dmv/dmvSeoContent";
 import { DetailShareCard } from "@/components/posts/DetailShareCard";
 import { ChannelHero } from "@/components/posts/ChannelHero";
 import { DmvLanguageToggle } from "@/components/dmv/DmvLanguage";
+import { DmvExamShareDialog } from "@/components/dmv/DmvExamShareDialog";
 import { useDmvStudy } from "@/components/dmv/DmvStudy";
 import { saveExamResult, shuffleQuestions } from "@/components/dmv/dmvStorage";
 import { getDmvCategoryLabel } from "@/components/dmv/dmvCategoryLabels";
@@ -55,7 +56,8 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [submitWarning, setSubmitWarning] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [shareMessage, setShareMessage] = useState("");
+  const [shareOpen, setShareOpen] = useState(false);
+  const [finishedAt, setFinishedAt] = useState<Date | null>(null);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const detailsRef = useRef<HTMLElement | null>(null);
   const submittingRef = useRef(false);
@@ -86,7 +88,7 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
     setStartedAt(Date.now());
     setElapsedSeconds(0);
     setSubmitWarning("");
-    setShareMessage("");
+    setFinishedAt(null);
     setDetailsExpanded(false);
     setPhase(nextExam.length > 0 ? "exam" : "intro");
   }
@@ -125,6 +127,7 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
 
     const elapsed = startedAt ? Math.max(0, Math.round((Date.now() - startedAt) / 1000)) : 0;
     setElapsedSeconds(elapsed);
+    setFinishedAt(new Date());
     saveExamResult({ total: result.total, correct: result.correct, signCorrect: result.signCorrect, passed: result.passed, finishedAt: new Date().toISOString() });
     recordExamAttempt({
       total: result.total,
@@ -136,25 +139,6 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
     });
     setDetailsExpanded(false);
     setPhase("result");
-  }
-
-  async function shareResult() {
-    const text = `我在 OpenAA DMV 模拟考试中答对 ${result.correct}/${result.total} 题，交通标志 ${result.signCorrect}/${result.signTotal}，${result.passed ? "通过" : "继续练习"}。`;
-    if (typeof navigator !== "undefined" && navigator.share) {
-      try {
-        await navigator.share({ title: "OpenAA DMV 模拟考试", text });
-        return;
-      } catch {}
-    }
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      try {
-        await navigator.clipboard.writeText(text);
-        setShareMessage("考试结果已复制");
-        window.setTimeout(() => setShareMessage(""), 1800);
-      } catch {
-        setShareMessage("暂时无法复制");
-      }
-    }
   }
 
   function scrollToDetails() {
@@ -386,11 +370,24 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
           path="/dmv/mock-test"
           title="OpenAA DMV 模拟考试结果"
           text={`我在 OpenAA DMV 模拟考试中答对 ${result.correct}/${result.total} 题，交通标志 ${result.signCorrect}/${result.signTotal}，${result.passed ? "通过" : "继续练习"}。`}
-          hint="分享这次模拟考试结果"
-          onClick={shareResult}
+          hint="生成成绩图卡分享给朋友，扫码就能来练题"
+          onClick={() => setShareOpen(true)}
         />
-        {shareMessage ? <p className="mt-2 text-center text-xs font-bold text-blue-600">{shareMessage}</p> : null}
       </div>
+
+      <DmvExamShareDialog
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        result={{
+          correct: result.correct,
+          total: result.total,
+          signCorrect: result.signCorrect,
+          signTotal: result.signTotal,
+          passed: result.passed,
+        }}
+        durationSeconds={elapsedSeconds}
+        finishedAt={finishedAt ?? new Date()}
+      />
 
       <DmvLoginPrompt />
 
