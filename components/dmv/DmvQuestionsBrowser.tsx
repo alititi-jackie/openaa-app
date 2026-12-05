@@ -37,8 +37,14 @@ const STICKY_TOP_FALLBACK = 69;
 
 function getStickyTopOffset() {
   if (typeof document === "undefined") return STICKY_TOP_FALLBACK;
+  let total = 0;
   const header = document.querySelector("header");
-  return Math.ceil(header?.getBoundingClientRect().height ?? STICKY_TOP_FALLBACK);
+  if (header) total += Math.ceil(header.getBoundingClientRect().height);
+  const nav = document.querySelector('nav[aria-label="DMV 页面导航"]');
+  if (nav) total += Math.ceil(nav.getBoundingClientRect().height);
+  const categoryBar = document.getElementById("dmv-category-bar");
+  if (categoryBar) total += Math.ceil(categoryBar.getBoundingClientRect().height);
+  return total > 0 ? total : STICKY_TOP_FALLBACK;
 }
 
 function getElementDocumentTop(element: HTMLElement) {
@@ -114,7 +120,7 @@ export function DmvQuestionsBrowser({ questions, initialFavoritesOnly }: DmvQues
       <section
         id="dmv-question-browser"
         ref={questionBrowserRef}
-        className="scroll-mt-[69px] rounded-t-2xl border border-slate-100 bg-white px-3 pb-1 pt-2 shadow-sm sm:sticky sm:top-[69px] sm:z-40"
+        className="rounded-t-2xl border border-slate-100 bg-white px-3 pb-1 pt-2 shadow-sm"
       >
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="shrink-0 whitespace-nowrap text-base font-bold text-zinc-900">完整题库</h2>
@@ -145,14 +151,16 @@ export function DmvQuestionsBrowser({ questions, initialFavoritesOnly }: DmvQues
             </button>
           </div>
         </div>
+      </section>
+
+      <div id="dmv-category-bar" className="sticky top-[121px] z-30 border-x border-slate-100 bg-white/95 px-3 py-1 backdrop-blur">
         <HorizontalPillTabs
-          className="mt-1"
           tabs={categories.map((item) => ({ value: item, label: item === "all" ? "全部" : getDmvCategoryLabel(item) }))}
           activeValue={category}
           ariaLabel="DMV 题目分类"
           onChange={setCategory}
         />
-      </section>
+      </div>
 
       <section className="rounded-b-2xl border border-t-0 border-slate-100 bg-white px-3 pb-2 pt-2 shadow-sm">
         <div className="relative">

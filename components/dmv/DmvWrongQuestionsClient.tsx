@@ -63,13 +63,17 @@ export function DmvWrongQuestionsClient({ questions }: { questions: DmvQuestion[
   );
   const wrongCount = answeredCount - correctCount;
 
-  function startPractice() {
-    if (filteredWrongQuestions.length === 0) return;
-    setPracticeQuestions(filteredWrongQuestions);
+  function startPracticeWith(list: DmvQuestion[]) {
+    if (list.length === 0) return;
+    setPracticeQuestions(list);
     setCurrentIndex(0);
     setSelectedById({});
     setResult({ total: 0, correct: 0, wrong: 0 });
     setPhase("practice");
+  }
+
+  function startPractice() {
+    startPracticeWith(filteredWrongQuestions);
   }
 
   function selectAnswer(optionIndex: number) {
@@ -216,10 +220,32 @@ export function DmvWrongQuestionsClient({ questions }: { questions: DmvQuestion[
           <h2 className="text-xl font-black text-slate-950">错题本</h2>
           <DmvLanguageToggle />
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-3 text-center">
-          <DmvStatCard label="错题总数" value={wrongQuestions.length} tone="red" />
-          <DmvStatCard label="交通标志错题" value={signWrongCount} tone="amber" />
-        </div>
+        {wrongQuestions.length > 0 || signWrongCount > 0 ? (
+          <div className="mt-4 grid grid-cols-2 gap-3 text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setFilter("all");
+                startPracticeWith(wrongQuestions);
+              }}
+              className="block w-full transition active:scale-[0.98]"
+            >
+              <DmvStatCard label="错题总数" value={wrongQuestions.length} tone="red" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFilter("signs");
+                if (signWrongCount > 0) {
+                  startPracticeWith(getDmvRoadSignQuestions(wrongQuestions));
+                }
+              }}
+              className="block w-full transition active:scale-[0.98]"
+            >
+              <DmvStatCard label="交通标志错题" value={signWrongCount} tone="amber" />
+            </button>
+          </div>
+        ) : null}
       </section>
 
       {wrongQuestions.length === 0 ? (

@@ -15,10 +15,9 @@ export const dmvNavItems = [
 
 type DmvHorizontalNavProps = {
   activeValue: (typeof dmvNavItems)[number]["value"];
-  stickyMobile?: boolean;
 };
 
-export function DmvHorizontalNav({ activeValue, stickyMobile = false }: DmvHorizontalNavProps) {
+export function DmvHorizontalNav({ activeValue }: DmvHorizontalNavProps) {
   const { authenticated } = useDmvStudy();
   const tabs = authenticated === true ? dmvNavItems : dmvNavItems.filter((item) => item.value !== "progress");
 
@@ -27,7 +26,7 @@ export function DmvHorizontalNav({ activeValue, stickyMobile = false }: DmvHoriz
       tabs={tabs}
       activeValue={activeValue}
       ariaLabel="DMV 页面导航"
-      className={stickyMobile ? "sticky top-[69px] z-40 bg-white/95 py-1.5 backdrop-blur sm:static" : undefined}
+      className="sticky top-[69px] z-40 bg-white/95 py-1.5 backdrop-blur"
     />
   );
 }

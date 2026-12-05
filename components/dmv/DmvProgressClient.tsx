@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DetailBackButton } from "@/components/common/DetailBackButton";
+import { DmvHorizontalNav } from "@/components/dmv/DmvHorizontalNav";
 import { DmvStatCard } from "@/components/dmv/DmvStatCard";
 import { ProfilePostConfirmDialog } from "@/components/posts/ProfilePostConfirmDialog";
 import { useDmvStudy } from "@/components/dmv/DmvStudy";
@@ -112,6 +113,8 @@ export function DmvProgressClient({ questions }: { questions: DmvQuestion[] }) {
       <div className="flex items-center justify-between gap-3">
         <DetailBackButton fallbackHref="/dmv" />
       </div>
+
+      <DmvHorizontalNav activeValue="progress" />
 
       <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
