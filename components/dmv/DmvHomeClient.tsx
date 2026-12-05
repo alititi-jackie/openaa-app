@@ -261,7 +261,7 @@ export function DmvHomeClient({ questionCount, guides }: DmvHomeClientProps) {
       <DmvHorizontalNav activeValue="tools" />
 
       <section className="rounded-2xl border border-blue-100 bg-gradient-to-b from-blue-50 to-white p-4 shadow-sm">
-        <h2 className="text-base font-black text-slate-950">登录版 · 功能更完整</h2>
+        <h2 className="text-base font-black text-slate-950">纽约DMV题库登录版 · 功能更完整</h2>
         <p className="mt-1.5 text-sm leading-6 text-slate-600">
           登录 OpenAA 后使用本页题库：错题、收藏和练习进度同步到你的账号，换设备接着练；还有错题回炉（连续答对 2 次移出）、中英双语题库、学习统计和通过率评估。
         </p>
