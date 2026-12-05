@@ -5,11 +5,14 @@ import {
   DMV_EXAM_RESULT_KEY,
   DMV_PRACTICE_PROGRESS_KEY,
   DMV_PRACTICE_RESULT_KEY,
+  clearPracticeSession as removePracticeSession,
+  normalizePracticeSession,
   readQuestionStates,
   recordAnswerInStates,
-  savePracticeProgress,
+  savePracticeSession as persistPracticeSession,
   saveQuestionStates,
   toggleFavoriteInStates,
+  type DmvPracticeSession,
   type DmvQuestionState,
   type DmvQuestionStates,
 } from "@/components/dmv/dmvStorage";
@@ -30,6 +33,7 @@ type CloudStateRow = {
   correctStreak: number;
   timesAnswered: number;
   timesCorrect: number;
+  updatedAt?: string | null;
 };
 
 type DmvStudyContextValue = {
@@ -42,7 +46,8 @@ type DmvStudyContextValue = {
   toggleFavorite: (id: string) => void;
   clearWrong: () => void;
   clearAllData: () => Promise<void>;
-  syncPracticeProgress: (progress: { currentIndex: number; total: number; answered: number; correct: number }) => void;
+  cloudPracticeSession: DmvPracticeSession | null;
+  savePracticeSession: (session: DmvPracticeSession | null) => void;
   recordExamAttempt: (attempt: DmvExamAttemptInput) => void;
 };
 
@@ -66,10 +71,13 @@ function fromCloudRow(row: CloudStateRow): DmvQuestionState {
     favorite: row.isFavorite,
     answered: row.timesAnswered,
     correct: row.timesCorrect,
+    updatedAt: row.updatedAt ? Date.parse(row.updatedAt) || 0 : 0,
   };
 }
 
-// 合并本机与云端：答题数多的一边为准，收藏取并集，同量时错题状态优先保留。
+// 合并本机与云端：同一道题以最后改动时间（updatedAt）新的一边为准；
+// 时间相同则答题数多的一边为准，再相同取本机。这样取消收藏、清空错题
+// 这类「变少」的改动也能正确同步，不会被另一台设备的旧状态带回来。
 function mergeStates(local: DmvQuestionStates, cloud: DmvQuestionStates): DmvQuestionStates {
   const merged: DmvQuestionStates = { ...local };
   for (const [key, cloudState] of Object.entries(cloud)) {
@@ -78,15 +86,11 @@ function mergeStates(local: DmvQuestionStates, cloud: DmvQuestionStates): DmvQue
       merged[key] = cloudState;
       continue;
     }
-    const winner = cloudState.answered > localState.answered ? cloudState : localState;
-    const loser = winner === cloudState ? localState : cloudState;
-    merged[key] = {
-      answered: Math.max(localState.answered, cloudState.answered),
-      correct: Math.max(localState.correct, cloudState.correct),
-      favorite: localState.favorite || cloudState.favorite,
-      wrong: winner.wrong || (loser.wrong && loser.answered === winner.answered),
-      streak: winner.streak,
-    };
+    if (cloudState.updatedAt !== localState.updatedAt) {
+      merged[key] = cloudState.updatedAt > localState.updatedAt ? cloudState : localState;
+    } else if (cloudState.answered !== localState.answered) {
+      merged[key] = cloudState.answered > localState.answered ? cloudState : localState;
+    }
   }
   return merged;
 }
@@ -95,33 +99,36 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
   const [states, setStates] = useState<DmvQuestionStates>({});
   const [ready, setReady] = useState(false);
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  const [cloudPracticeSession, setCloudPracticeSession] = useState<DmvPracticeSession | null>(null);
   const statesRef = useRef<DmvQuestionStates>({});
   const authenticatedRef = useRef<boolean | null>(null);
   const dirtyRef = useRef<Set<string>>(new Set());
-  const progressRef = useRef<Record<string, unknown> | null>(null);
   const flushTimerRef = useRef<number | null>(null);
+  const sessionTimerRef = useRef<number | null>(null);
+  const pendingSessionRef = useRef<DmvPracticeSession | null | undefined>(undefined);
 
   const flush = useCallback((useKeepalive = false) => {
     if (authenticatedRef.current !== true) return;
     const dirtyIds = [...dirtyRef.current];
-    const progress = progressRef.current;
-    if (dirtyIds.length === 0 && !progress) return;
+    if (dirtyIds.length === 0) return;
     dirtyRef.current = new Set();
-    progressRef.current = null;
     const current = statesRef.current;
-    const payload: { states?: CloudStateRow[]; progress?: Record<string, unknown> } = {};
-    if (dirtyIds.length > 0) {
-      payload.states = dirtyIds.filter((id) => current[id]).map((id) => toCloudRow(id, current[id]));
-    }
-    if (progress) {
-      payload.progress = progress;
-    }
+    const rows = dirtyIds.filter((id) => current[id]).map((id) => toCloudRow(id, current[id]));
+    if (rows.length === 0) return;
+    // 同步失败时把这批 id 放回待同步队列，下次答题/切页时自动重试，不静默丢数据。
+    const requeue = () => {
+      for (const id of dirtyIds) dirtyRef.current.add(id);
+    };
     void fetch("/api/dmv/state", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ states: rows }),
       keepalive: useKeepalive,
-    }).catch(() => {});
+    })
+      .then((response) => {
+        if (!response.ok) requeue();
+      })
+      .catch(requeue);
   }, []);
 
   const scheduleFlush = useCallback(() => {
@@ -147,41 +154,60 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
     }, 0);
 
     (async () => {
+      let isAuthed = false;
       try {
         const sessionResponse = await fetch("/api/auth/session", { credentials: "same-origin" });
         const session = (await sessionResponse.json()) as { authenticated?: boolean };
         if (cancelled) return;
-        const isAuthed = session.authenticated === true;
+        isAuthed = session.authenticated === true;
         setAuthenticated(isAuthed);
         authenticatedRef.current = isAuthed;
-        if (!isAuthed) return;
+      } catch {
+        if (!cancelled) setAuthenticated(false);
+        return;
+      }
+      if (!isAuthed) return;
 
+      // 登录确认成功后拉云端状态；这一步失败不改登录状态（避免网络抖动把
+      // 已登录用户误显示成未登录），本地数据照常可用，下次交互会再同步。
+      try {
         const stateResponse = await fetch("/api/dmv/state", { credentials: "same-origin" });
-        const data = (await stateResponse.json()) as { states?: CloudStateRow[] };
-        if (cancelled || !Array.isArray(data.states)) return;
+        const data = (await stateResponse.json()) as { states?: CloudStateRow[]; clearedAt?: string | null; progress?: unknown };
+        if (cancelled) return;
+        const cloudSession = normalizePracticeSession(data.progress);
+        if (cloudSession) setCloudPracticeSession(cloudSession);
+        if (!Array.isArray(data.states)) return;
+        const clearedAtMs = data.clearedAt ? Date.parse(data.clearedAt) || 0 : 0;
         const cloud: DmvQuestionStates = {};
         for (const row of data.states) {
-          cloud[row.questionKey] = fromCloudRow(row);
+          const state = fromCloudRow(row);
+          if (clearedAtMs > 0 && state.updatedAt <= clearedAtMs) continue;
+          cloud[row.questionKey] = state;
         }
-        const merged = mergeStates(statesRef.current, cloud);
+        // 本机残留的、早于上次清空时间点的状态一律丢弃，防止旧设备把
+        // 已清空的数据重新上传「复活」。
+        const localCurrent = statesRef.current;
+        const localFiltered: DmvQuestionStates = {};
+        for (const [id, state] of Object.entries(localCurrent)) {
+          if (clearedAtMs > 0 && state.updatedAt <= clearedAtMs) continue;
+          localFiltered[id] = state;
+        }
+        const merged = mergeStates(localFiltered, cloud);
         statesRef.current = merged;
         setStates(merged);
         saveQuestionStates(merged);
-        // 合并结果与云端不一致时，把合并后的全量状态回写云端
-        const cloudJson = JSON.stringify(data.states.map((row) => [row.questionKey, row.isWrong, row.isFavorite, row.correctStreak, row.timesAnswered, row.timesCorrect]).sort());
-        const mergedJson = JSON.stringify(
-          Object.entries(merged)
-            .filter(([, state]) => state.answered > 0 || state.wrong || state.favorite)
-            .map(([id, state]) => [id, state.wrong, state.favorite, state.streak, state.answered, state.correct])
-            .sort(),
-        );
-        if (cloudJson !== mergedJson) {
+        // 合并结果与云端不一致时，把合并后的全量状态回写云端。
+        // 两边用同一口径（全部行、五个功能字段）比对，避免口径不一致
+        // 导致每次打开页面都多发一次全量同步。
+        const tuple = (id: string, state: DmvQuestionState) =>
+          JSON.stringify([id, state.wrong, state.favorite, state.streak, state.answered, state.correct]);
+        const cloudTuples = new Set(Object.entries(cloud).map(([id, state]) => tuple(id, state)));
+        const mergedTuples = Object.entries(merged).map(([id, state]) => tuple(id, state));
+        if (mergedTuples.some((item) => !cloudTuples.has(item)) || mergedTuples.length !== cloudTuples.size) {
           for (const id of Object.keys(merged)) dirtyRef.current.add(id);
           flush();
         }
-      } catch {
-        if (!cancelled) setAuthenticated(false);
-      }
+      } catch {}
     })();
 
     const onVisibility = () => {
@@ -230,7 +256,7 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
     setStates((previous) => {
       const next: DmvQuestionStates = {};
       for (const [id, state] of Object.entries(previous)) {
-        next[id] = state.wrong ? { ...state, wrong: false, streak: 0 } : state;
+        next[id] = state.wrong ? { ...state, wrong: false, streak: 0, updatedAt: Date.now() } : state;
         if (state.wrong) dirtyRef.current.add(id);
       }
       statesRef.current = next;
@@ -242,8 +268,10 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
 
   const clearAllData = useCallback(async () => {
     if (flushTimerRef.current) window.clearTimeout(flushTimerRef.current);
+    if (sessionTimerRef.current) window.clearTimeout(sessionTimerRef.current);
+    pendingSessionRef.current = undefined;
+    setCloudPracticeSession(null);
     dirtyRef.current = new Set();
-    progressRef.current = null;
     statesRef.current = {};
     setStates({});
     saveQuestionStates({});
@@ -260,14 +288,29 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const syncPracticeProgress = useCallback(
-    (progress: { currentIndex: number; total: number; answered: number; correct: number }) => {
-      savePracticeProgress(progress);
-      progressRef.current = { ...progress, updatedAt: new Date().toISOString() };
-      scheduleFlush();
-    },
-    [scheduleFlush],
-  );
+  // 练习会话快照：本机立即存，登录时防抖同步到账号（断点续练跨设备可用）。
+  const savePracticeSession = useCallback((session: DmvPracticeSession | null) => {
+    if (session) {
+      persistPracticeSession(session);
+    } else {
+      removePracticeSession();
+    }
+    setCloudPracticeSession(session);
+    if (authenticatedRef.current !== true) return;
+    pendingSessionRef.current = session;
+    if (sessionTimerRef.current) window.clearTimeout(sessionTimerRef.current);
+    sessionTimerRef.current = window.setTimeout(() => {
+      const pending = pendingSessionRef.current;
+      pendingSessionRef.current = undefined;
+      if (pending === undefined) return;
+      void fetch("/api/dmv/state", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ progress: pending ?? {} }),
+        keepalive: true,
+      }).catch(() => {});
+    }, 1200);
+  }, []);
 
   const recordExamAttempt = useCallback((attempt: DmvExamAttemptInput) => {
     if (authenticatedRef.current !== true) return;
@@ -292,10 +335,11 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
       toggleFavorite,
       clearWrong,
       clearAllData,
-      syncPracticeProgress,
+      cloudPracticeSession,
+      savePracticeSession,
       recordExamAttempt,
     };
-  }, [states, ready, authenticated, recordAnswer, toggleFavorite, clearWrong, clearAllData, syncPracticeProgress, recordExamAttempt]);
+  }, [states, ready, authenticated, recordAnswer, toggleFavorite, clearWrong, clearAllData, cloudPracticeSession, savePracticeSession, recordExamAttempt]);
 
   return <DmvStudyContext.Provider value={value}>{children}</DmvStudyContext.Provider>;
 }

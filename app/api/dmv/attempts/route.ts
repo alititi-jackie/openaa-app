@@ -64,14 +64,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_total" }, { status: 400 });
   }
 
+  // 各项计数互相夹紧，避免出现答对数大于总题数这类不可能的数据；
+  // 20 题正式模考的通过与否按纽约规则（总分≥14 且标志题≥2）在服务端复核，
+  // 不直接采信客户端传来的 passed。
+  const correct = Math.min(toCount(record.correct, 200), total);
+  const signTotal = Math.min(toCount(record.signTotal, 200), total);
+  const signCorrect = Math.min(toCount(record.signCorrect, 200), signTotal);
+  const passed = total === 20 ? correct >= 14 && signCorrect >= 2 : record.passed === true;
+
   const { error } = await supabase.from("dmv_exam_attempts").insert({
     user_id: user.id,
     state_code: STATE_CODE,
     total,
-    correct: toCount(record.correct, 200),
-    sign_correct: toCount(record.signCorrect, 200),
-    sign_total: toCount(record.signTotal, 200),
-    passed: record.passed === true,
+    correct,
+    sign_correct: signCorrect,
+    sign_total: signTotal,
+    passed,
     duration_seconds: toCount(record.durationSeconds, 86400),
   });
 
@@ -92,7 +100,10 @@ export async function DELETE() {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  await supabase.from("dmv_exam_attempts").delete().eq("user_id", user.id).eq("state_code", STATE_CODE);
+  const { error } = await supabase.from("dmv_exam_attempts").delete().eq("user_id", user.id).eq("state_code", STATE_CODE);
+  if (error) {
+    return NextResponse.json({ error: "attempt_delete_failed" }, { status: 500 });
+  }
 
   return NextResponse.json({ ok: true });
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Share2 } from "lucide-react";
 import { DetailBackButton } from "@/components/common/DetailBackButton";
 import { PageShareButton } from "@/components/common/PageShareButton";
@@ -16,7 +16,7 @@ import { dmvSeoContent } from "@/components/dmv/dmvSeoContent";
 import { ChannelHero } from "@/components/posts/ChannelHero";
 import { DmvLanguageToggle } from "@/components/dmv/DmvLanguage";
 import { useDmvStudy } from "@/components/dmv/DmvStudy";
-import { savePracticeResult, shuffleQuestions } from "@/components/dmv/dmvStorage";
+import { readPracticeSession, savePracticeResult, shuffleQuestions, type DmvPracticeSession } from "@/components/dmv/dmvStorage";
 import { getDmvCategoryLabel } from "@/components/dmv/dmvCategoryLabels";
 import type { DmvQuestion } from "@/features/dmv/types";
 
@@ -40,7 +40,7 @@ const practiceFaq = [
 ];
 
 export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
-  const { recordAnswer, syncPracticeProgress } = useDmvStudy();
+  const { recordAnswer, cloudPracticeSession, savePracticeSession } = useDmvStudy();
   const [mode, setMode] = useState<PracticeMode>("setup");
   const [orderMode, setOrderMode] = useState<OrderMode>("random");
   const [countOption, setCountOption] = useState<CountOption>("20");
@@ -48,6 +48,83 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedById, setSelectedById] = useState<Record<string, number>>({});
   const [shareMessage, setShareMessage] = useState("");
+  const [localSession, setLocalSession] = useState<DmvPracticeSession | null>(null);
+  const [resumeDismissed, setResumeDismissed] = useState(false);
+  const [autoNext, setAutoNext] = useState(false);
+  const autoNextTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setLocalSession(readPracticeSession());
+      try {
+        setAutoNext(window.localStorage.getItem("openaa_dmv_practice_auto_next") === "1");
+      } catch {}
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      if (autoNextTimer.current) window.clearTimeout(autoNextTimer.current);
+    };
+  }, []);
+
+  // 断点续练候选：本机与账号两份快照取保存时间新的一份。
+  const resumeCandidate = useMemo(() => {
+    if (mode !== "setup" || resumeDismissed) return null;
+    const best = !localSession ? cloudPracticeSession : !cloudPracticeSession ? localSession : cloudPracticeSession.savedAt > localSession.savedAt ? cloudPracticeSession : localSession;
+    if (!best || best.questionIds.length === 0) return null;
+    if (Object.keys(best.selectedById).length === 0 && best.currentIndex === 0) return null;
+    return best;
+  }, [mode, resumeDismissed, localSession, cloudPracticeSession]);
+
+  // 练习进行中持续保存会话快照，关掉页面回来能接着练。
+  useEffect(() => {
+    if (mode !== "practice" || practiceQuestions.length === 0) return;
+    savePracticeSession({
+      questionIds: practiceQuestions.map((question) => question.id),
+      currentIndex,
+      selectedById,
+      orderMode,
+      countOption,
+      savedAt: Date.now(),
+    });
+  }, [mode, practiceQuestions, currentIndex, selectedById, orderMode, countOption, savePracticeSession]);
+
+  function resumePractice() {
+    if (!resumeCandidate) return;
+    const byId = new Map(questions.map((question) => [question.id, question]));
+    const restored = resumeCandidate.questionIds.map((id) => byId.get(id)).filter((question): question is DmvQuestion => Boolean(question));
+    if (restored.length === 0) {
+      discardResume();
+      return;
+    }
+    const restoredAnswers: Record<string, number> = {};
+    for (const question of restored) {
+      const value = resumeCandidate.selectedById[question.id];
+      if (typeof value === "number") restoredAnswers[question.id] = value;
+    }
+    setPracticeQuestions(restored);
+    setSelectedById(restoredAnswers);
+    setCurrentIndex(Math.min(resumeCandidate.currentIndex, restored.length - 1));
+    setOrderMode(resumeCandidate.orderMode === "sequential" ? "sequential" : "random");
+    setCountOption((["10", "20", "30", "50", "all"].includes(resumeCandidate.countOption) ? resumeCandidate.countOption : "20") as CountOption);
+    setShareMessage("");
+    setMode("practice");
+  }
+
+  function discardResume() {
+    savePracticeSession(null);
+    setLocalSession(null);
+    setResumeDismissed(true);
+  }
+
+  function toggleAutoNext() {
+    setAutoNext((previous) => {
+      const next = !previous;
+      try {
+        window.localStorage.setItem("openaa_dmv_practice_auto_next", next ? "1" : "0");
+      } catch {}
+      return next;
+    });
+  }
 
   const currentQuestion = practiceQuestions[currentIndex];
   const answeredCount = Object.keys(selectedById).length;
@@ -66,6 +143,8 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
   }
 
   function startPractice() {
+    savePracticeSession(null);
+    setResumeDismissed(true);
     const nextQuestions = buildPracticeQuestions();
     setPracticeQuestions(nextQuestions);
     setCurrentIndex(0);
@@ -81,22 +160,25 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
 
     recordAnswer(currentQuestion.id, optionIndex === currentQuestion.correctAnswerIndex);
 
-    syncPracticeProgress({
-      currentIndex,
-      total: practiceQuestions.length,
-      answered: Object.keys(nextSelected).length,
-      correct: practiceQuestions.filter((question) => nextSelected[question.id] === question.correctAnswerIndex).length,
-    });
+    if (autoNext && currentIndex < practiceQuestions.length - 1) {
+      if (autoNextTimer.current) window.clearTimeout(autoNextTimer.current);
+      autoNextTimer.current = window.setTimeout(() => {
+        setCurrentIndex((value) => Math.min(practiceQuestions.length - 1, value + 1));
+      }, 700);
+    }
   }
 
   function goPrevious() {
+    if (autoNextTimer.current) window.clearTimeout(autoNextTimer.current);
     setCurrentIndex((value) => Math.max(0, value - 1));
   }
 
   function goNext() {
+    if (autoNextTimer.current) window.clearTimeout(autoNextTimer.current);
     if (!currentAnswered) return;
     if (currentIndex >= practiceQuestions.length - 1) {
       savePracticeResult({ total: practiceQuestions.length, correct: correctCount });
+      savePracticeSession(null);
       setMode("done");
       return;
     }
@@ -140,6 +222,23 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
           <p className="text-xs font-bold text-slate-500">题目语言</p>
           <DmvLanguageToggle />
         </div>
+
+        {resumeCandidate ? (
+          <section className="rounded-2xl border border-blue-100 bg-blue-50 p-4 shadow-sm">
+            <p className="text-sm font-black text-blue-950">上次练习还没做完</p>
+            <p className="mt-1 text-xs leading-5 text-blue-800">
+              共 {resumeCandidate.questionIds.length} 题，已答 {Object.keys(resumeCandidate.selectedById).length} 题，可以接着上次的进度继续。
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <button type="button" onClick={resumePractice} className="min-h-11 rounded-xl bg-blue-600 px-4 py-2 text-sm font-black text-white">
+                继续练习
+              </button>
+              <button type="button" onClick={discardResume} className="min-h-11 rounded-xl border border-blue-200 bg-white px-4 py-2 text-sm font-black text-blue-700">
+                放弃重练
+              </button>
+            </div>
+          </section>
+        ) : null}
 
         <section className="grid gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:grid-cols-2">
           <label className="grid gap-1 text-sm font-bold text-slate-700">
@@ -257,7 +356,14 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
       </DmvProgressBar>
 
       <div className="space-y-4 px-4">
-        <div className="flex justify-end">
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={toggleAutoNext}
+            className={`min-h-8 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-black ${autoNext ? "bg-blue-600 text-white" : "border border-slate-200 bg-white text-slate-600"}`}
+          >
+            自动下一题 {autoNext ? "开" : "关"}
+          </button>
           <DmvLanguageToggle />
         </div>
         <DmvQuestionCard

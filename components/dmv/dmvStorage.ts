@@ -18,17 +18,19 @@ export type StoredExamResult = {
 
 // 每道题的学习状态：错题回炉规则在 recordAnswerInStates 里——
 // 答错进错题本；错题要连续答对 2 次才移出。
+// updatedAt 是这条状态最后一次被改动的时间（毫秒），跨设备合并时按它判新旧。
 export type DmvQuestionState = {
   wrong: boolean;
   streak: number;
   favorite: boolean;
   answered: number;
   correct: number;
+  updatedAt: number;
 };
 
 export type DmvQuestionStates = Record<string, DmvQuestionState>;
 
-export const EMPTY_QUESTION_STATE: DmvQuestionState = { wrong: false, streak: 0, favorite: false, answered: 0, correct: 0 };
+export const EMPTY_QUESTION_STATE: DmvQuestionState = { wrong: false, streak: 0, favorite: false, answered: 0, correct: 0, updatedAt: 0 };
 
 export function readWrongQuestionIds() {
   try {
@@ -64,6 +66,7 @@ function parseQuestionState(value: unknown): DmvQuestionState {
     favorite: record.favorite === true,
     answered: toCount(record.answered),
     correct: toCount(record.correct),
+    updatedAt: toCount(record.updatedAt),
   };
 }
 
@@ -101,6 +104,7 @@ export function recordAnswerInStates(states: DmvQuestionStates, id: string, corr
     ...current,
     answered: current.answered + 1,
     correct: current.correct + (correct ? 1 : 0),
+    updatedAt: Date.now(),
   };
   if (!correct) {
     next.wrong = true;
@@ -117,12 +121,54 @@ export function recordAnswerInStates(states: DmvQuestionStates, id: string, corr
 
 export function toggleFavoriteInStates(states: DmvQuestionStates, id: string): DmvQuestionStates {
   const current = states[id] ?? { ...EMPTY_QUESTION_STATE };
-  return { ...states, [id]: { ...current, favorite: !current.favorite } };
+  return { ...states, [id]: { ...current, favorite: !current.favorite, updatedAt: Date.now() } };
 }
 
-export function savePracticeProgress(progress: { currentIndex: number; total: number; answered: number; correct: number }) {
+// 练习会话快照：断点续练用，存本机 + 登录时同步到账号。
+// 旧版只存计数（没有 questionIds），normalize 时会被判为无效自动忽略。
+export type DmvPracticeSession = {
+  questionIds: string[];
+  currentIndex: number;
+  selectedById: Record<string, number>;
+  orderMode: string;
+  countOption: string;
+  savedAt: number;
+};
+
+export function normalizePracticeSession(raw: unknown): DmvPracticeSession | null {
+  const toCount = (input: unknown) => (typeof input === "number" && Number.isFinite(input) ? Math.max(0, Math.floor(input)) : 0);
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const record = raw as Record<string, unknown>;
+  if (!Array.isArray(record.questionIds) || !record.questionIds.every((id) => typeof id === "string") || record.questionIds.length === 0) return null;
+  if (!record.selectedById || typeof record.selectedById !== "object" || Array.isArray(record.selectedById)) return null;
+  return {
+    questionIds: record.questionIds as string[],
+    currentIndex: toCount(record.currentIndex),
+    selectedById: record.selectedById as Record<string, number>,
+    orderMode: typeof record.orderMode === "string" ? record.orderMode : "random",
+    countOption: typeof record.countOption === "string" ? record.countOption : "20",
+    savedAt: toCount(record.savedAt),
+  };
+}
+
+export function readPracticeSession(): DmvPracticeSession | null {
   try {
-    window.localStorage.setItem(DMV_PRACTICE_PROGRESS_KEY, JSON.stringify({ ...progress, updatedAt: new Date().toISOString() }));
+    const raw = window.localStorage.getItem(DMV_PRACTICE_PROGRESS_KEY);
+    return normalizePracticeSession(raw ? JSON.parse(raw) : null);
+  } catch {
+    return null;
+  }
+}
+
+export function savePracticeSession(session: DmvPracticeSession) {
+  try {
+    window.localStorage.setItem(DMV_PRACTICE_PROGRESS_KEY, JSON.stringify(session));
+  } catch {}
+}
+
+export function clearPracticeSession() {
+  try {
+    window.localStorage.removeItem(DMV_PRACTICE_PROGRESS_KEY);
   } catch {}
 }
 

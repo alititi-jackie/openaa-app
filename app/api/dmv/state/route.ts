@@ -45,7 +45,7 @@ export async function GET() {
   const [statesResult, progressResult, preferenceResult] = await Promise.all([
     supabase
       .from("dmv_question_states")
-      .select("question_key,is_wrong,is_favorite,correct_streak,times_answered,times_correct")
+      .select("question_key,is_wrong,is_favorite,correct_streak,times_answered,times_correct,updated_at")
       .eq("user_id", user.id)
       .eq("state_code", STATE_CODE),
     supabase
@@ -56,7 +56,7 @@ export async function GET() {
       .maybeSingle(),
     supabase
       .from("dmv_user_preferences")
-      .select("lang")
+      .select("lang,cleared_at")
       .eq("user_id", user.id)
       .eq("state_code", STATE_CODE)
       .maybeSingle(),
@@ -71,9 +71,11 @@ export async function GET() {
       correctStreak: row.correct_streak,
       timesAnswered: row.times_answered,
       timesCorrect: row.times_correct,
+      updatedAt: row.updated_at,
     })),
     progress: progressResult.data?.snapshot ?? null,
     lang: preferenceResult.data?.lang ?? null,
+    clearedAt: preferenceResult.data?.cleared_at ?? null,
   });
 }
 
@@ -119,6 +121,10 @@ export async function POST(request: Request) {
   }
 
   if (record.progress && typeof record.progress === "object" && !Array.isArray(record.progress)) {
+    // 进度快照只存一小份计数数据，超大对象一律拒绝，避免被塞满存储。
+    if (JSON.stringify(record.progress).length > 16384) {
+      return NextResponse.json({ error: "invalid_progress" }, { status: 400 });
+    }
     const { error } = await supabase.from("dmv_practice_progress").upsert(
       {
         user_id: user.id,
@@ -161,8 +167,28 @@ export async function DELETE() {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  await supabase.from("dmv_question_states").delete().eq("user_id", user.id).eq("state_code", STATE_CODE);
-  await supabase.from("dmv_practice_progress").delete().eq("user_id", user.id).eq("state_code", STATE_CODE);
+  const statesDelete = await supabase.from("dmv_question_states").delete().eq("user_id", user.id).eq("state_code", STATE_CODE);
+  if (statesDelete.error) {
+    return NextResponse.json({ error: "state_delete_failed" }, { status: 500 });
+  }
+  const progressDelete = await supabase.from("dmv_practice_progress").delete().eq("user_id", user.id).eq("state_code", STATE_CODE);
+  if (progressDelete.error) {
+    return NextResponse.json({ error: "progress_delete_failed" }, { status: 500 });
+  }
+
+  // 记下清空时间点：其它设备上早于这个时间点的残留状态，合并时一律丢弃。
+  const { error: preferenceError } = await supabase.from("dmv_user_preferences").upsert(
+    {
+      user_id: user.id,
+      state_code: STATE_CODE,
+      cleared_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id,state_code" },
+  );
+  if (preferenceError) {
+    return NextResponse.json({ error: "preference_upsert_failed" }, { status: 500 });
+  }
 
   return NextResponse.json({ ok: true });
 }

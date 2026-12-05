@@ -58,13 +58,27 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
   const [shareMessage, setShareMessage] = useState("");
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const detailsRef = useRef<HTMLElement | null>(null);
+  const submittingRef = useRef(false);
 
   const currentQuestion = examQuestions[currentIndex];
   const answeredCount = Object.keys(answers).length;
   const unansweredCount = Math.max(0, examQuestions.length - answeredCount);
   const result = useMemo(() => buildResult(examQuestions, answers), [answers, examQuestions]);
+  const categoryResults = useMemo(() => {
+    const byCategory = new Map<string, { total: number; correct: number }>();
+    for (const question of examQuestions) {
+      const entry = byCategory.get(question.category) ?? { total: 0, correct: 0 };
+      entry.total += 1;
+      if (answers[question.id] === question.correctAnswerIndex) entry.correct += 1;
+      byCategory.set(question.category, entry);
+    }
+    return [...byCategory.entries()]
+      .map(([category, value]) => ({ category, total: value.total, correct: value.correct }))
+      .sort((a, b) => b.total - a.total);
+  }, [answers, examQuestions]);
 
   function startExam() {
+    submittingRef.current = false;
     const nextExam = buildExam(questions);
     setExamQuestions(nextExam);
     setAnswers({});
@@ -100,6 +114,9 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
   }
 
   function submitExam() {
+    // 防连点：确认键被快速点两次时，成绩和答题记录只能记一次。
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setConfirmOpen(false);
 
     for (const question of examQuestions) {
@@ -235,7 +252,26 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
         </div>
 
         <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-          <p className="text-xs font-black text-slate-500">题目概览</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-black text-slate-500">题目概览</p>
+            <div className="flex gap-2">
+              {unansweredCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextIndex = examQuestions.findIndex((question) => answers[question.id] === undefined);
+                    if (nextIndex >= 0) setCurrentIndex(nextIndex);
+                  }}
+                  className="min-h-8 rounded-full border border-amber-200 bg-amber-50 px-3 text-xs font-black text-amber-700"
+                >
+                  下一未答题
+                </button>
+              ) : null}
+              <button type="button" onClick={startExam} className="min-h-8 rounded-full border border-slate-200 bg-white px-3 text-xs font-black text-slate-600">
+                重新组卷
+              </button>
+            </div>
+          </div>
           <div className="mt-3 flex flex-wrap gap-2">
             {examQuestions.map((question, index) => (
               <button
@@ -322,6 +358,20 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
           <Link href="/dmv/wrong-questions" className="grid min-h-12 place-items-center rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-center text-sm font-black text-red-700">
             去错题练习
           </Link>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+        <h3 className="text-sm font-black text-slate-950">分类成绩</h3>
+        <div className="mt-3 space-y-2">
+          {categoryResults.map((item) => (
+            <div key={item.category} className="flex items-center justify-between gap-3 text-sm">
+              <span className="font-bold text-slate-600">{getDmvCategoryLabel(item.category)}</span>
+              <span className="font-black text-slate-950">
+                {item.correct}/{item.total} · {Math.round((item.correct / Math.max(1, item.total)) * 100)}%
+              </span>
+            </div>
+          ))}
         </div>
       </section>
 

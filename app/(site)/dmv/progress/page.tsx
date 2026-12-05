@@ -1,4 +1,6 @@
+import { DetailBackButton } from "@/components/common/DetailBackButton";
 import { DmvAuthGate, DMV_FREE_URLS } from "@/components/dmv/DmvGate";
+import { DmvHorizontalNav } from "@/components/dmv/DmvHorizontalNav";
 import { DmvProgressClient } from "@/components/dmv/DmvProgressClient";
 import { getDmvQuestionBank } from "@/features/dmv/questions";
 import { buildPageMetadata } from "@/lib/seo/metadata";
@@ -16,8 +18,14 @@ export default async function DmvProgressPage() {
   const bank = await getDmvQuestionBank();
 
   return (
-    <DmvAuthGate freeHref={DMV_FREE_URLS.practice}>
-      <DmvProgressClient questions={bank.questions} />
-    </DmvAuthGate>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <DetailBackButton fallbackHref="/dmv" />
+      </div>
+      <DmvHorizontalNav activeValue="progress" />
+      <DmvAuthGate freeHref={DMV_FREE_URLS.practice}>
+        <DmvProgressClient questions={bank.questions} />
+      </DmvAuthGate>
+    </div>
   );
 }
