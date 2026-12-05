@@ -51,7 +51,7 @@ export default async function DmvQuestionsPage({
         title="纽约 DMV 完整题库与答案解析"
         description="本页提供 NY DMV Permit 完整题库，支持中文、双语、English 三种模式，覆盖交通标志、道路规则和常见易错点，支持按分类学习与答案解析，适合纽约华人系统备考。"
       />
-      <DmvHorizontalNav activeValue="questions" />
+      <DmvHorizontalNav activeValue="questions" stickyMobile />
       <DmvAuthGate freeHref={DMV_FREE_URLS.questions}>
         <DmvQuestionsBrowser questions={bank.questions} initialFavoritesOnly={fav === "1"} />
       </DmvAuthGate>

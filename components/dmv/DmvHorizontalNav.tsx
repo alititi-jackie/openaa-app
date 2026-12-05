@@ -11,8 +11,16 @@ export const dmvNavItems = [
 
 type DmvHorizontalNavProps = {
   activeValue: (typeof dmvNavItems)[number]["value"];
+  stickyMobile?: boolean;
 };
 
-export function DmvHorizontalNav({ activeValue }: DmvHorizontalNavProps) {
-  return <HorizontalPillTabs tabs={dmvNavItems} activeValue={activeValue} ariaLabel="DMV 页面导航" />;
+export function DmvHorizontalNav({ activeValue, stickyMobile = false }: DmvHorizontalNavProps) {
+  return (
+    <HorizontalPillTabs
+      tabs={dmvNavItems}
+      activeValue={activeValue}
+      ariaLabel="DMV 页面导航"
+      className={stickyMobile ? "sticky top-[69px] z-40 bg-white/95 py-1.5 backdrop-blur sm:static" : undefined}
+    />
+  );
 }

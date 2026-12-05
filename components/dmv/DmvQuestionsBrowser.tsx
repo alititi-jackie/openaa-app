@@ -114,7 +114,7 @@ export function DmvQuestionsBrowser({ questions, initialFavoritesOnly }: DmvQues
       <section
         id="dmv-question-browser"
         ref={questionBrowserRef}
-        className="sticky top-[69px] z-40 scroll-mt-[69px] rounded-t-2xl border border-slate-100 bg-white px-3 pb-1 pt-2 shadow-sm"
+        className="scroll-mt-[69px] rounded-t-2xl border border-slate-100 bg-white px-3 pb-1 pt-2 shadow-sm sm:sticky sm:top-[69px] sm:z-40"
       >
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="shrink-0 whitespace-nowrap text-base font-bold text-zinc-900">完整题库</h2>
