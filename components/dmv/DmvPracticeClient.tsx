@@ -15,6 +15,8 @@ import { DmvStatCard } from "@/components/dmv/DmvStatCard";
 import { dmvSeoContent } from "@/components/dmv/dmvSeoContent";
 import { ChannelHero } from "@/components/posts/ChannelHero";
 import { DmvLanguageToggle } from "@/components/dmv/DmvLanguage";
+import { DmvScoreShareDialog } from "@/components/dmv/DmvScoreShareDialog";
+import { buildPracticeCardFields } from "@/components/dmv/dmvShareCard";
 import { useDmvStudy } from "@/components/dmv/DmvStudy";
 import { readPracticeSession, savePracticeResult, shuffleQuestions, type DmvPracticeSession } from "@/components/dmv/dmvStorage";
 import { getDmvCategoryLabel } from "@/components/dmv/dmvCategoryLabels";
@@ -47,7 +49,8 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
   const [practiceQuestions, setPracticeQuestions] = useState<DmvQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedById, setSelectedById] = useState<Record<string, number>>({});
-  const [shareMessage, setShareMessage] = useState("");
+  const [shareOpen, setShareOpen] = useState(false);
+  const [finishedAt, setFinishedAt] = useState<Date | null>(null);
   const [localSession, setLocalSession] = useState<DmvPracticeSession | null>(null);
   const [resumeDismissed, setResumeDismissed] = useState(false);
   const [autoNext, setAutoNext] = useState(false);
@@ -106,7 +109,6 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
     setCurrentIndex(Math.min(resumeCandidate.currentIndex, restored.length - 1));
     setOrderMode(resumeCandidate.orderMode === "sequential" ? "sequential" : "random");
     setCountOption((["10", "20", "30", "50", "all"].includes(resumeCandidate.countOption) ? resumeCandidate.countOption : "20") as CountOption);
-    setShareMessage("");
     setMode("practice");
   }
 
@@ -149,7 +151,7 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
     setPracticeQuestions(nextQuestions);
     setCurrentIndex(0);
     setSelectedById({});
-    setShareMessage("");
+    setFinishedAt(null);
     setMode(nextQuestions.length > 0 ? "practice" : "setup");
   }
 
@@ -179,29 +181,11 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
     if (currentIndex >= practiceQuestions.length - 1) {
       savePracticeResult({ total: practiceQuestions.length, correct: correctCount });
       savePracticeSession(null);
+      setFinishedAt(new Date());
       setMode("done");
       return;
     }
     setCurrentIndex((value) => Math.min(practiceQuestions.length - 1, value + 1));
-  }
-
-  async function shareResult() {
-    const text = `我在 OpenAA DMV 中文练习中答对 ${correctCount}/${practiceQuestions.length} 题，正确率 ${correctRate}%。`;
-    if (typeof navigator !== "undefined" && navigator.share) {
-      try {
-        await navigator.share({ title: "OpenAA DMV 中文练习", text });
-        return;
-      } catch {}
-    }
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      try {
-        await navigator.clipboard.writeText(text);
-        setShareMessage("练习结果已复制");
-        window.setTimeout(() => setShareMessage(""), 1800);
-      } catch {
-        setShareMessage("暂时无法复制");
-      }
-    }
   }
 
   if (questions.length === 0) {
@@ -306,12 +290,19 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
             <Link href="/dmv/wrong-questions" className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-center text-sm font-black text-red-700">
               去错题练习
             </Link>
-            <button type="button" onClick={shareResult} className="col-span-2 min-h-12 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-black text-slate-700">
+            <button type="button" onClick={() => setShareOpen(true)} className="col-span-2 min-h-12 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-black text-slate-700">
               分享结果
             </button>
           </div>
-          {shareMessage ? <p className="mt-3 text-center text-xs font-bold text-blue-600">{shareMessage}</p> : null}
         </section>
+
+        <DmvScoreShareDialog
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          correct={correctCount}
+          total={practiceQuestions.length}
+          {...buildPracticeCardFields("笔试练习成绩", { correct: correctCount, total: practiceQuestions.length, wrong: wrongCount }, finishedAt ?? new Date())}
+        />
 
         <div className="flex justify-center">
           <button type="button" onClick={() => setMode("setup")} className={dmvBackLinkClassName}>

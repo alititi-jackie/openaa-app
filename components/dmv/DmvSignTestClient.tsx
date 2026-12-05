@@ -10,6 +10,8 @@ import { DmvQuestionCard } from "@/components/dmv/DmvQuestionCard";
 import { DmvStatCard } from "@/components/dmv/DmvStatCard";
 import { dmvSeoContent } from "@/components/dmv/dmvSeoContent";
 import { DmvLanguageToggle } from "@/components/dmv/DmvLanguage";
+import { DmvScoreShareDialog } from "@/components/dmv/DmvScoreShareDialog";
+import { buildPracticeCardFields } from "@/components/dmv/dmvShareCard";
 import { useDmvStudy } from "@/components/dmv/DmvStudy";
 import { shuffleQuestions } from "@/components/dmv/dmvStorage";
 import { getDmvCategoryLabel } from "@/components/dmv/dmvCategoryLabels";
@@ -41,6 +43,7 @@ export function DmvSignTestClient({ questions }: { questions: DmvQuestion[] }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedById, setSelectedById] = useState<Record<string, number>>({});
   const [result, setResult] = useState({ total: 0, correct: 0, wrong: 0 });
+  const [shareOpen, setShareOpen] = useState(false);
 
   const currentQuestion = practiceQuestions[currentIndex];
   const answeredCount = Object.keys(selectedById).length;
@@ -163,6 +166,9 @@ export function DmvSignTestClient({ questions }: { questions: DmvQuestion[] }) {
           <button type="button" onClick={startPractice} className="min-h-12 rounded-xl bg-blue-600 px-4 py-3 text-sm font-black text-white">
             再练一次
           </button>
+          <button type="button" onClick={() => setShareOpen(true)} className="min-h-12 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-black text-slate-700">
+            分享成绩
+          </button>
           <Link href="/dmv/mock-test" className="rounded-xl border border-green-100 bg-green-50 px-4 py-3 text-center text-sm font-black text-green-700">
             去模拟考试
           </Link>
@@ -176,6 +182,14 @@ export function DmvSignTestClient({ questions }: { questions: DmvQuestion[] }) {
             返回 DMV 首页
           </Link>
         </div>
+
+        <DmvScoreShareDialog
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          correct={result.correct}
+          total={result.total}
+          {...buildPracticeCardFields("交通标志练习成绩", { correct: result.correct, total: result.total, wrong: result.wrong }, new Date())}
+        />
 
         <DmvLoginPrompt />
       </div>

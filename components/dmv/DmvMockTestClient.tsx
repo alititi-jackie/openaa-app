@@ -17,7 +17,8 @@ import { dmvSeoContent } from "@/components/dmv/dmvSeoContent";
 import { DetailShareCard } from "@/components/posts/DetailShareCard";
 import { ChannelHero } from "@/components/posts/ChannelHero";
 import { DmvLanguageToggle } from "@/components/dmv/DmvLanguage";
-import { DmvExamShareDialog } from "@/components/dmv/DmvExamShareDialog";
+import { DmvScoreShareDialog } from "@/components/dmv/DmvScoreShareDialog";
+import { buildExamCardFields } from "@/components/dmv/dmvShareCard";
 import { useDmvStudy } from "@/components/dmv/DmvStudy";
 import { saveExamResult, shuffleQuestions } from "@/components/dmv/dmvStorage";
 import { getDmvCategoryLabel } from "@/components/dmv/dmvCategoryLabels";
@@ -375,18 +376,12 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
         />
       </div>
 
-      <DmvExamShareDialog
+      <DmvScoreShareDialog
         open={shareOpen}
         onClose={() => setShareOpen(false)}
-        result={{
-          correct: result.correct,
-          total: result.total,
-          signCorrect: result.signCorrect,
-          signTotal: result.signTotal,
-          passed: result.passed,
-        }}
-        durationSeconds={elapsedSeconds}
-        finishedAt={finishedAt ?? new Date()}
+        correct={result.correct}
+        total={result.total}
+        {...buildExamCardFields(result, elapsedSeconds, finishedAt ?? new Date())}
       />
 
       <DmvLoginPrompt />

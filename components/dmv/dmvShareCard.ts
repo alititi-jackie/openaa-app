@@ -6,18 +6,14 @@ export const DMV_SHARE_URL = "https://openaa.com/dmv";
 export const DMV_SHARE_URL_LABEL = "openaa.com/dmv";
 export const DMV_SHARE_BRAND = "OpenAA · DMV 中英文题库";
 export const DMV_SHARE_CTA = "免费练题，扫码试试！";
-export const DMV_SHARE_FILENAME = "openaa-dmv-exam-result.png";
+export const DMV_SHARE_FILENAME = "openaa-dmv-score.png";
 
-export type ExamShareCardData = {
+export type ExamShareTextData = {
   correct: number;
   total: number;
   signCorrect: number;
   signTotal: number;
   passed: boolean;
-  durationSeconds: number;
-  finishedAt: Date;
-  showName: boolean;
-  nickname: string | null;
 };
 
 export function formatExamDuration(totalSeconds: number): string {
@@ -35,8 +31,57 @@ export function formatExamDate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function buildExamShareText(data: ExamShareCardData): string {
+export function buildExamShareText(data: ExamShareTextData): string {
   return `我在 OpenAA DMV 模拟考试中答对 ${data.correct}/${data.total} 题，交通标志 ${data.signCorrect}/${data.signTotal}，${data.passed ? "通过" : "继续练习"}。${DMV_SHARE_CTA} ${DMV_SHARE_URL}`;
+}
+
+export function formatCorrectRate(correct: number, total: number): number {
+  if (total <= 0) return 0;
+  return Math.round((correct / total) * 100);
+}
+
+// 成绩图卡的通用字段：模考 / 笔试练习 / 标志专项三处共用同一张卡面，
+// 只有归属行、徽章和明细行按场景不同。
+export type ScoreCardTone = "green" | "amber" | "blue";
+
+export type ScoreCardFields = {
+  heading: string;
+  badgeText: string;
+  badgeTone: ScoreCardTone;
+  detailText: string;
+};
+
+export type ScoreShareCardData = ScoreCardFields & {
+  correct: number;
+  total: number;
+  showName: boolean;
+  nickname: string | null;
+};
+
+export function buildExamCardFields(
+  result: { correct: number; total: number; signCorrect: number; signTotal: number; passed: boolean },
+  durationSeconds: number,
+  finishedAt: Date,
+): ScoreCardFields {
+  return {
+    heading: "模拟考试成绩",
+    badgeText: result.passed ? "✓ 已通过" : "未通过 · 继续加油",
+    badgeTone: result.passed ? "green" : "amber",
+    detailText: `交通标志 ${result.signCorrect}/${result.signTotal} · 用时 ${formatExamDuration(durationSeconds)} · ${formatExamDate(finishedAt)}`,
+  };
+}
+
+export function buildPracticeCardFields(
+  heading: string,
+  stats: { correct: number; total: number; wrong: number },
+  finishedAt: Date,
+): ScoreCardFields {
+  return {
+    heading,
+    badgeText: `正确率 ${formatCorrectRate(stats.correct, stats.total)}%`,
+    badgeTone: "blue",
+    detailText: `共 ${stats.total} 题 · 答错 ${stats.wrong} 题 · ${formatExamDate(finishedAt)}`,
+  };
 }
 
 const CARD_WIDTH = 1080;
@@ -47,6 +92,12 @@ const FAINT = "#94a3b8";
 const BLUE = "#2563eb";
 const LINE = "#e2e8f0";
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+
+const BADGE_STYLES: Record<ScoreCardTone, { background: string; text: string }> = {
+  green: { background: "#dcfce7", text: "#15803d" },
+  amber: { background: "#fef3c7", text: "#b45309" },
+  blue: { background: "#dbeafe", text: "#1d4ed8" },
+};
 
 function drawRoundRect(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) {
   const r = Math.min(radius, width / 2, height / 2);
@@ -73,7 +124,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 // 成绩图卡：全部在用户设备本地用 canvas 绘制（含二维码），不走服务器、不占 Vercel 用量。
-export async function buildExamShareCard(data: ExamShareCardData): Promise<Blob> {
+export async function buildScoreShareCard(data: ScoreShareCardData): Promise<Blob> {
   const canvas = document.createElement("canvas");
   canvas.width = CARD_WIDTH;
   canvas.height = CARD_HEIGHT;
@@ -98,11 +149,11 @@ export async function buildExamShareCard(data: ExamShareCardData): Promise<Blob>
   drawRoundRect(ctx, CARD_WIDTH / 2 - 60, 178, 120, 10, 5);
   ctx.fill();
 
-  // 成绩归属行：显示用户名时是「昵称 的模拟考试成绩」，否则只有「模拟考试成绩」
+  // 成绩归属行：显示用户名时是「昵称 的XX成绩」，否则只有「XX成绩」
   const nickname = data.showName ? (data.nickname ?? "").trim() : "";
   ctx.fillStyle = SUB;
   ctx.font = `500 34px ${FONT}`;
-  ctx.fillText(nickname ? `${nickname} 的模拟考试成绩` : "模拟考试成绩", CARD_WIDTH / 2, 268);
+  ctx.fillText(nickname ? `${nickname} 的${data.heading}` : data.heading, CARD_WIDTH / 2, 268);
 
   // 大字成绩：答对数 + /总数，整体居中
   const correctText = `${data.correct}`;
@@ -121,25 +172,21 @@ export async function buildExamShareCard(data: ExamShareCardData): Promise<Blob>
   ctx.fillText(totalText, scoreStartX + correctWidth, 486);
   ctx.textAlign = "center";
 
-  // 通过徽章
-  const badgeText = data.passed ? "✓ 已通过" : "未通过 · 继续加油";
+  // 徽章（模考是 通过/未通过，练习类是 正确率）
+  const badgeStyle = BADGE_STYLES[data.badgeTone];
   ctx.font = `800 36px ${FONT}`;
-  const badgeWidth = ctx.measureText(badgeText).width + 64;
+  const badgeWidth = ctx.measureText(data.badgeText).width + 64;
   const badgeX = (CARD_WIDTH - badgeWidth) / 2;
-  ctx.fillStyle = data.passed ? "#dcfce7" : "#fef3c7";
+  ctx.fillStyle = badgeStyle.background;
   drawRoundRect(ctx, badgeX, 536, badgeWidth, 72, 36);
   ctx.fill();
-  ctx.fillStyle = data.passed ? "#15803d" : "#b45309";
-  ctx.fillText(badgeText, CARD_WIDTH / 2, 586);
+  ctx.fillStyle = badgeStyle.text;
+  ctx.fillText(data.badgeText, CARD_WIDTH / 2, 586);
 
   // 明细行
   ctx.fillStyle = SUB;
   ctx.font = `500 32px ${FONT}`;
-  ctx.fillText(
-    `交通标志 ${data.signCorrect}/${data.signTotal} · 用时 ${formatExamDuration(data.durationSeconds)} · ${formatExamDate(data.finishedAt)}`,
-    CARD_WIDTH / 2,
-    688,
-  );
+  ctx.fillText(data.detailText, CARD_WIDTH / 2, 688);
 
   // 分隔线
   ctx.fillStyle = LINE;
