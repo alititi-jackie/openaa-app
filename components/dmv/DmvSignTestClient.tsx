@@ -9,7 +9,9 @@ import { dmvBackLinkClassName } from "@/components/dmv/DmvBackLink";
 import { DmvQuestionCard } from "@/components/dmv/DmvQuestionCard";
 import { DmvStatCard } from "@/components/dmv/DmvStatCard";
 import { dmvSeoContent } from "@/components/dmv/dmvSeoContent";
-import { addWrongQuestion, removeWrongQuestion, shuffleQuestions } from "@/components/dmv/dmvStorage";
+import { DmvLanguageToggle } from "@/components/dmv/DmvLanguage";
+import { useDmvStudy } from "@/components/dmv/DmvStudy";
+import { shuffleQuestions } from "@/components/dmv/dmvStorage";
 import { getDmvCategoryLabel } from "@/components/dmv/dmvCategoryLabels";
 import { getDmvRoadSignQuestions } from "@/features/dmv/questionPredicates";
 import type { DmvQuestion } from "@/features/dmv/types";
@@ -23,7 +25,7 @@ const signTestFaq = [
   },
   {
     question: "交通标志专项会加入错题本吗？",
-    answer: "会。专项练习中答错的题会加入本机错题本，答对后会从错题本移除。",
+    answer: "会。专项练习中答错的题会加入错题本并同步到你的账号；错题连续答对 2 次后移出。",
   },
   {
     question: "这里的标志题和正式考试完全一样吗？",
@@ -32,6 +34,7 @@ const signTestFaq = [
 ];
 
 export function DmvSignTestClient({ questions }: { questions: DmvQuestion[] }) {
+  const { recordAnswer } = useDmvStudy();
   const signQuestions = useMemo(() => getDmvRoadSignQuestions(questions), [questions]);
   const [phase, setPhase] = useState<SignTestPhase>("intro");
   const [practiceQuestions, setPracticeQuestions] = useState<DmvQuestion[]>([]);
@@ -62,11 +65,7 @@ export function DmvSignTestClient({ questions }: { questions: DmvQuestion[] }) {
     const nextSelected = { ...selectedById, [currentQuestion.id]: optionIndex };
     setSelectedById(nextSelected);
 
-    if (optionIndex === currentQuestion.correctAnswerIndex) {
-      removeWrongQuestion(currentQuestion.id);
-    } else {
-      addWrongQuestion(currentQuestion.id);
-    }
+    recordAnswer(currentQuestion.id, optionIndex === currentQuestion.correctAnswerIndex);
   }
 
   function goNext() {
@@ -104,6 +103,10 @@ export function DmvSignTestClient({ questions }: { questions: DmvQuestion[] }) {
             <span>正确 {correctCount} 题</span>
             <span>错误 {wrongCount} 题</span>
         </DmvProgressBar>
+
+        <div className="flex justify-end">
+          <DmvLanguageToggle />
+        </div>
 
         <DmvQuestionCard
           question={currentQuestion}
@@ -181,10 +184,14 @@ export function DmvSignTestClient({ questions }: { questions: DmvQuestion[] }) {
 
   return (
     <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs font-bold text-slate-500">题目语言</p>
+        <DmvLanguageToggle />
+      </div>
       <section className="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
         <h2 className="text-xl font-black text-slate-950">交通标志专项练习</h2>
         <p className="mt-2 text-sm leading-6 text-slate-600">
-          从 OpenAA 整理练习题中筛选交通标志相关题目，随机练习并即时查看答案解释。答错会加入本机错题本，答对会从错题本移除。
+          从 OpenAA 整理练习题中筛选交通标志相关题目，随机练习并即时查看答案解释。答错会加入错题本，错题连续答对 2 次后移出。
         </p>
         <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800">当前交通标志题：{signQuestions.length} 题</p>
       </section>

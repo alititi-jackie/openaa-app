@@ -112,28 +112,33 @@ export function HorizontalPillTabs({
                 ‹
               </button>
 
-              <div
-                ref={scrollRef}
-                className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden whitespace-nowrap py-1 [touch-action:pan-x] [overscroll-behavior-x:contain] [overscroll-behavior-y:contain] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                role="region"
-                aria-label={ariaLabel}
-                tabIndex={0}
-                onKeyDown={(event) => {
-                  if (event.key === "ArrowLeft") scrollBy(-SCROLL_DISTANCE);
-                  if (event.key === "ArrowRight") scrollBy(SCROLL_DISTANCE);
-                }}
-              >
-                <div className="flex flex-nowrap items-center gap-2">
-                  {restTabs.map((tab) => (
-                    <Pill
-                      key={tab.value}
-                      tab={tab}
-                      active={activeValue === tab.value}
-                      disabled={disabled}
-                      onChange={onChange}
-                    />
-                  ))}
+              <div className="relative min-w-0 flex-1">
+                <div
+                  ref={scrollRef}
+                  className="min-w-0 overflow-x-auto overflow-y-hidden whitespace-nowrap py-1 [touch-action:pan-x] [overscroll-behavior-x:contain] [overscroll-behavior-y:contain] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  role="region"
+                  aria-label={ariaLabel}
+                  tabIndex={0}
+                  onKeyDown={(event) => {
+                    if (event.key === "ArrowLeft") scrollBy(-SCROLL_DISTANCE);
+                    if (event.key === "ArrowRight") scrollBy(SCROLL_DISTANCE);
+                  }}
+                >
+                  <div className="flex flex-nowrap items-center gap-2">
+                    {restTabs.map((tab) => (
+                      <Pill
+                        key={tab.value}
+                        tab={tab}
+                        active={activeValue === tab.value}
+                        disabled={disabled}
+                        onChange={onChange}
+                      />
+                    ))}
+                  </div>
                 </div>
+                {canScrollRight ? (
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-white to-transparent" />
+                ) : null}
               </div>
 
               <button

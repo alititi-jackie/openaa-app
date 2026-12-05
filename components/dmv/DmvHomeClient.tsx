@@ -19,6 +19,8 @@ import {
   Shuffle,
   X,
 } from "lucide-react";
+import { DmvGateDialog, DMV_FREE_URLS } from "@/components/dmv/DmvGate";
+import { useDmvStudy } from "@/components/dmv/DmvStudy";
 import { DmvFaqSection, DmvLearningDisclaimerCard, DmvSeoContentSection } from "@/components/dmv/DmvBottomSections";
 import { DmvHorizontalNav } from "@/components/dmv/DmvHorizontalNav";
 import { dmvSeoContent } from "@/components/dmv/dmvSeoContent";
@@ -215,9 +217,29 @@ const processDetails = [
   },
 ];
 
+const GATE_FREE_URLS: Record<string, string> = {
+  "/dmv/questions": DMV_FREE_URLS.questions,
+  "/dmv/practice": DMV_FREE_URLS.practice,
+  "/dmv/mock-test": DMV_FREE_URLS.mockTest,
+  "/dmv/sign-test": DMV_FREE_URLS.signTest,
+  "/dmv/wrong-questions": DMV_FREE_URLS.wrongQuestions,
+};
+
 export function DmvHomeClient({ questionCount, guides }: DmvHomeClientProps) {
   const [modalStep, setModalStep] = useState<number | null>(null);
   const processStepTitles = useMemo(() => processDetails.map((step) => step.title), []);
+  const { authenticated, states, wrongIds, favoriteIds } = useDmvStudy();
+  const [gateFreeHref, setGateFreeHref] = useState<string | null>(null);
+  const practicedCount = useMemo(() => Object.values(states).filter((state) => state.answered > 0).length, [states]);
+
+  function guardEntry(href: string) {
+    return (event: React.MouseEvent) => {
+      if (authenticated === false) {
+        event.preventDefault();
+        setGateFreeHref(GATE_FREE_URLS[href] ?? DMV_FREE_URLS.practice);
+      }
+    };
+  }
 
   return (
     <>
@@ -227,12 +249,55 @@ export function DmvHomeClient({ questionCount, guides }: DmvHomeClientProps) {
       />
       <DmvHorizontalNav activeValue="tools" />
 
+      <section className="rounded-2xl border border-blue-100 bg-gradient-to-b from-blue-50 to-white p-4 shadow-sm">
+        <h2 className="text-base font-black text-slate-950">这里是登录版 · 功能更完整</h2>
+        <p className="mt-1.5 text-sm leading-6 text-slate-600">
+          登录 OpenAA 后使用本页题库：错题、收藏和练习进度同步到你的账号，换设备接着练；还有错题回炉（连续答对 2 次移出）、中英双语题库、学习统计和通过率评估。
+        </p>
+        <a
+          href="https://dmv.openaa.com/ny/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3 inline-flex items-center gap-1 rounded-full bg-blue-600 px-3.5 py-2 text-sm font-bold text-white transition active:scale-[0.98]"
+        >
+          不想登录？去免登录版直接练
+          <ArrowRight size={14} />
+        </a>
+        <p className="mt-2 text-xs leading-5 text-slate-400">免登录版不用注册、打开就练；练习进度只保存在当前浏览器里。</p>
+      </section>
+
+      {authenticated === true ? (
+        <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-base font-black text-slate-950">我的学习</h2>
+            <Link href="/dmv/progress" className="inline-flex items-center gap-1 text-sm font-black text-blue-600">
+              学习统计
+              <ArrowRight size={14} />
+            </Link>
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-3 text-center">
+            <div className="rounded-xl bg-slate-50 px-2 py-3">
+              <p className="text-lg font-black text-slate-950">{practicedCount}</p>
+              <p className="mt-0.5 text-xs font-bold text-slate-500">已练题目</p>
+            </div>
+            <div className="rounded-xl bg-red-50 px-2 py-3">
+              <p className="text-lg font-black text-red-600">{wrongIds.length}</p>
+              <p className="mt-0.5 text-xs font-bold text-slate-500">当前错题</p>
+            </div>
+            <div className="rounded-xl bg-amber-50 px-2 py-3">
+              <p className="text-lg font-black text-amber-600">{favoriteIds.length}</p>
+              <p className="mt-0.5 text-xs font-bold text-slate-500">我的收藏</p>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       <section id="dmv-practice-section" className="scroll-mt-[132px]">
         <h2 className="text-base font-black text-slate-950">纽约 DMV 笔试练习</h2>
-        <p className="mt-1 text-xs text-slate-500">中文题库 · {questionCount} 题 · 无需登录 · 支持错题练习</p>
+        <p className="mt-1 text-xs text-slate-500">中文题库 · {questionCount} 题 · 登录版 · 错题进度云端同步</p>
         <div className="mt-3 grid grid-cols-2 gap-3">
           {practiceCards.map((card) => (
-            <PracticeCard key={card.title} card={card} />
+            <PracticeCard key={card.title} card={card} onClick={guardEntry(card.href)} />
           ))}
         </div>
       </section>
@@ -293,9 +358,9 @@ export function DmvHomeClient({ questionCount, guides }: DmvHomeClientProps) {
           <li>停车罚单 / 超速罚单 / 红灯罚单查询</li>
         </ul>
         <div className="mt-3 flex flex-wrap gap-2 text-xs">
-          <PillLink href="/dmv/practice" className="bg-blue-50 text-blue-700">中文练习</PillLink>
-          <PillLink href="/dmv/mock-test" className="bg-green-50 text-green-700">模拟考试</PillLink>
-          <PillLink href="/dmv/sign-test" className="bg-orange-50 text-orange-700">交通标志</PillLink>
+          <PillLink href="/dmv/practice" className="bg-blue-50 text-blue-700" onClick={guardEntry("/dmv/practice")}>中文练习</PillLink>
+          <PillLink href="/dmv/mock-test" className="bg-green-50 text-green-700" onClick={guardEntry("/dmv/mock-test")}>模拟考试</PillLink>
+          <PillLink href="/dmv/sign-test" className="bg-orange-50 text-orange-700" onClick={guardEntry("/dmv/sign-test")}>交通标志</PillLink>
           <PillLink href="/news?category=dmv-guide" className="bg-slate-100 text-slate-700">DMV 教程</PillLink>
           <PillLink href="/dmv/tickets" className="bg-amber-50 text-amber-700">罚单查询</PillLink>
         </div>
@@ -388,6 +453,7 @@ export function DmvHomeClient({ questionCount, guides }: DmvHomeClientProps) {
       <DmvSeoContentSection {...dmvSeoContent.home} />
 
       <DmvLicenseProcessModal key={modalStep ?? "closed"} initialStep={modalStep ?? 0} open={modalStep !== null} onClose={() => setModalStep(null)} />
+      <DmvGateDialog open={gateFreeHref !== null} freeHref={gateFreeHref ?? DMV_FREE_URLS.practice} onClose={() => setGateFreeHref(null)} />
     </>
   );
 }
@@ -426,7 +492,7 @@ function ToolCard({ item }: { item: (typeof quickTools)[number] }) {
   );
 }
 
-function PracticeCard({ card }: { card: (typeof practiceCards)[number] }) {
+function PracticeCard({ card, onClick }: { card: (typeof practiceCards)[number]; onClick?: (event: React.MouseEvent) => void }) {
   const Icon = card.Icon;
   const toneClass = {
     blue: "bg-blue-50 text-blue-600",
@@ -436,7 +502,7 @@ function PracticeCard({ card }: { card: (typeof practiceCards)[number] }) {
   }[card.tone];
 
   return (
-    <Link href={card.href} className="rounded-2xl border border-slate-100 bg-white p-3 shadow-sm transition active:scale-[0.98]">
+    <Link href={card.href} onClick={onClick} className="rounded-2xl border border-slate-100 bg-white p-3 shadow-sm transition active:scale-[0.98]">
       <span className="flex items-start justify-between gap-2">
         <span className="min-w-0">
           <span className={cn("inline-flex h-8 w-8 items-center justify-center rounded-lg", toneClass)}>
@@ -451,9 +517,9 @@ function PracticeCard({ card }: { card: (typeof practiceCards)[number] }) {
   );
 }
 
-function PillLink({ href, className, children }: { href: string; className: string; children: ReactNode }) {
+function PillLink({ href, className, children, onClick }: { href: string; className: string; children: ReactNode; onClick?: (event: React.MouseEvent) => void }) {
   return (
-    <Link href={href} className={cn("rounded-full px-3 py-1.5 font-bold", className)}>
+    <Link href={href} onClick={onClick} className={cn("rounded-full px-3 py-1.5 font-bold", className)}>
       {children}
     </Link>
   );

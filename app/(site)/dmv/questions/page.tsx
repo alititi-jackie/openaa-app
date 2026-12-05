@@ -3,6 +3,7 @@ import { DetailBackButton } from "@/components/common/DetailBackButton";
 import { PageShareButton } from "@/components/common/PageShareButton";
 import { DmvLearningDisclaimerCard, DmvSeoContentSection } from "@/components/dmv/DmvBottomSections";
 import { DmvHorizontalNav } from "@/components/dmv/DmvHorizontalNav";
+import { DmvAuthGate, DMV_FREE_URLS } from "@/components/dmv/DmvGate";
 import { DmvQuestionsBrowser } from "@/components/dmv/DmvQuestionsBrowser";
 import { dmvSeoContent } from "@/components/dmv/dmvSeoContent";
 import { ChannelHero } from "@/components/posts/ChannelHero";
@@ -46,7 +47,9 @@ export default async function DmvQuestionsPage() {
         description="本页提供 NY DMV Permit 全量中文题库，覆盖交通标志、道路规则和常见易错点，支持按分类学习与答案解析，适合纽约华人系统备考。"
       />
       <DmvHorizontalNav activeValue="questions" />
-      <DmvQuestionsBrowser questions={bank.questions} />
+      <DmvAuthGate freeHref={DMV_FREE_URLS.questions}>
+        <DmvQuestionsBrowser questions={bank.questions} />
+      </DmvAuthGate>
       <DmvLearningDisclaimerCard />
       <DmvSeoContentSection {...dmvSeoContent.questions} />
       </div>

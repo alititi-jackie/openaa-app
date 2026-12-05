@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Share2 } from "lucide-react";
+import { ProfilePostConfirmDialog } from "@/components/posts/ProfilePostConfirmDialog";
 import { DetailBackButton } from "@/components/common/DetailBackButton";
 import { PageShareButton } from "@/components/common/PageShareButton";
 import { DmvFaqSection, DmvLearningDisclaimerCard, DmvSeoContentSection } from "@/components/dmv/DmvBottomSections";
@@ -15,7 +16,9 @@ import { DmvStatCard } from "@/components/dmv/DmvStatCard";
 import { dmvSeoContent } from "@/components/dmv/dmvSeoContent";
 import { DetailShareCard } from "@/components/posts/DetailShareCard";
 import { ChannelHero } from "@/components/posts/ChannelHero";
-import { addWrongQuestion, removeWrongQuestion, saveExamResult, shuffleQuestions } from "@/components/dmv/dmvStorage";
+import { DmvLanguageToggle } from "@/components/dmv/DmvLanguage";
+import { useDmvStudy } from "@/components/dmv/DmvStudy";
+import { saveExamResult, shuffleQuestions } from "@/components/dmv/dmvStorage";
 import { getDmvCategoryLabel } from "@/components/dmv/dmvCategoryLabels";
 import { getDmvRoadSignQuestions, isRoadSignQuestion } from "@/features/dmv/questionPredicates";
 import type { DmvQuestion } from "@/features/dmv/types";
@@ -36,13 +39,14 @@ const mockTestFaq = [
   },
   {
     question: "模拟考试结果会保存吗？",
-    answer: "考试结果会保存在本机浏览器中，用于本地复习参考；OpenAA 不代表 DMV 官方评分。",
+    answer: "会。每次模拟考试的成绩会保存到你的 OpenAA 账号，可以在学习统计页查看历史成绩和通过率评估。",
   },
 ];
 
 type MockPhase = "intro" | "exam" | "result";
 
 export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
+  const { recordAnswer, recordExamAttempt } = useDmvStudy();
   const [phase, setPhase] = useState<MockPhase>("intro");
   const [examQuestions, setExamQuestions] = useState<DmvQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -50,6 +54,7 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [submitWarning, setSubmitWarning] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [shareMessage, setShareMessage] = useState("");
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const detailsRef = useRef<HTMLElement | null>(null);
@@ -78,23 +83,40 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
     setSubmitWarning("");
   }
 
-  function submitExam({ force = false } = {}) {
-    if (unansweredCount > 0 && !force && submitWarning === "") {
-      setSubmitWarning(`还有 ${unansweredCount} 道题未作答。请补全后提交，或再次点击提交考试。`);
+  useEffect(() => {
+    if (phase !== "exam" || !startedAt) return;
+    const timer = window.setInterval(() => {
+      setElapsedSeconds(Math.max(0, Math.round((Date.now() - startedAt) / 1000)));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [phase, startedAt]);
+
+  function requestSubmit() {
+    if (unansweredCount > 0 && submitWarning === "") {
+      setSubmitWarning(`还有 ${unansweredCount} 道题未作答。可以补全后再提交，也可以直接交卷。`);
       return;
     }
+    setConfirmOpen(true);
+  }
+
+  function submitExam() {
+    setConfirmOpen(false);
 
     for (const question of examQuestions) {
-      if (answers[question.id] === question.correctAnswerIndex) {
-        removeWrongQuestion(question.id);
-      } else {
-        addWrongQuestion(question.id);
-      }
+      recordAnswer(question.id, answers[question.id] === question.correctAnswerIndex);
     }
 
     const elapsed = startedAt ? Math.max(0, Math.round((Date.now() - startedAt) / 1000)) : 0;
     setElapsedSeconds(elapsed);
     saveExamResult({ total: result.total, correct: result.correct, signCorrect: result.signCorrect, passed: result.passed, finishedAt: new Date().toISOString() });
+    recordExamAttempt({
+      total: result.total,
+      correct: result.correct,
+      signCorrect: result.signCorrect,
+      signTotal: result.signTotal,
+      passed: result.passed,
+      durationSeconds: elapsed,
+    });
     setDetailsExpanded(false);
     setPhase("result");
   }
@@ -122,11 +144,6 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
     window.setTimeout(() => detailsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
   }
 
-  function openDetails() {
-    setDetailsExpanded(true);
-    scrollToDetails();
-  }
-
   function toggleDetails() {
     setDetailsExpanded((current) => {
       const next = !current;
@@ -150,6 +167,10 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
     return (
       <div className="space-y-4">
         <DmvMockIntroHeader />
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs font-bold text-slate-500">题目语言</p>
+          <DmvLanguageToggle />
+        </div>
         <MockIntroInstructions onStartExam={startExam} />
         <MockStudyGuide />
         <DmvFaqSection items={mockTestFaq} />
@@ -176,10 +197,14 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
               {currentIndex + 1} / {examQuestions.length}
             </span>
             <span>已答 {answeredCount} 题</span>
+            <span>用时 {formatDuration(elapsedSeconds)}</span>
             <span>标志题 {currentSignCount} 道</span>
         </DmvProgressBar>
 
         <div className="space-y-4 px-4">
+          <div className="flex justify-end">
+            <DmvLanguageToggle />
+          </div>
           <DmvQuestionCard
             question={currentQuestion}
             index={currentIndex}
@@ -203,7 +228,7 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
               下一题
             </button>
           ) : (
-            <button type="button" onClick={() => submitExam({ force: submitWarning !== "" })} className="min-h-11 rounded-xl bg-green-600 px-4 py-2 text-sm font-black text-white">
+            <button type="button" onClick={requestSubmit} className="min-h-11 rounded-xl bg-green-600 px-4 py-2 text-sm font-black text-white">
               提交考试
             </button>
           )}
@@ -239,6 +264,15 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
           </Link>
         </div>
         </div>
+
+        <ProfilePostConfirmDialog
+          open={confirmOpen}
+          title="确认提交考试？"
+          description={`已答 ${answeredCount} 题${unansweredCount > 0 ? `，还有 ${unansweredCount} 题未作答` : ""}。提交后会显示成绩，未答的题会计入错题本。`}
+          confirmLabel="提交"
+          onCancel={() => setConfirmOpen(false)}
+          onConfirm={submitExam}
+        />
       </div>
     );
   }
@@ -285,9 +319,9 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
           <button type="button" onClick={startExam} className="min-h-12 rounded-xl bg-blue-600 px-4 py-3 text-sm font-black text-white">
             再考一次
           </button>
-          <button type="button" onClick={openDetails} className="min-h-12 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-black text-slate-700">
-            答题详情
-          </button>
+          <Link href="/dmv/wrong-questions" className="grid min-h-12 place-items-center rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-center text-sm font-black text-red-700">
+            去错题练习
+          </Link>
         </div>
       </section>
 

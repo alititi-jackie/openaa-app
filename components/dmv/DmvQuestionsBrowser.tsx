@@ -7,7 +7,8 @@ import { HorizontalPillTabs } from "@/components/common/HorizontalPillTabs";
 import { DmvFaqSection } from "@/components/dmv/DmvBottomSections";
 import { DmvLoginPrompt } from "@/components/dmv/DmvLoginPrompt";
 import { DmvQuestionCard } from "@/components/dmv/DmvQuestionCard";
-import { addWrongQuestion, removeWrongQuestion } from "@/components/dmv/dmvStorage";
+import { DmvLanguageToggle } from "@/components/dmv/DmvLanguage";
+import { useDmvStudy } from "@/components/dmv/DmvStudy";
 import { getDmvCategoryLabel } from "@/components/dmv/dmvCategoryLabels";
 import { getDmvRoadSignQuestions } from "@/features/dmv/questionPredicates";
 import type { DmvQuestion } from "@/features/dmv/types";
@@ -50,7 +51,9 @@ function getElementDocumentTop(element: HTMLElement) {
 }
 
 export function DmvQuestionsBrowser({ questions }: DmvQuestionsBrowserProps) {
+  const { recordAnswer, favoriteIds } = useDmvStudy();
   const [category, setCategory] = useState("all");
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [search, setSearch] = useState("");
   const [revealAnswer, setRevealAnswer] = useState(false);
   const [selectedById, setSelectedById] = useState<Record<string, number>>({});
@@ -61,16 +64,19 @@ export function DmvQuestionsBrowser({ questions }: DmvQuestionsBrowserProps) {
 
   const filtered = useMemo(() => {
     const keyword = search.trim().toLowerCase();
+    const favoriteSet = new Set(favoriteIds);
     return questions.filter((question) => {
+      if (favoritesOnly && !favoriteSet.has(question.id)) return false;
       const matchesCategory = category === "all" || (category === "traffic-signs" ? roadSignQuestionIds.has(question.id) : question.category === category);
       const matchesSearch =
         !keyword ||
         question.questionText.toLowerCase().includes(keyword) ||
+        (question.questionTextEn ?? "").toLowerCase().includes(keyword) ||
         question.options.some((option) => option.toLowerCase().includes(keyword)) ||
         question.correctAnswer.toLowerCase().includes(keyword);
       return matchesCategory && matchesSearch;
     });
-  }, [category, questions, roadSignQuestionIds, search]);
+  }, [category, questions, roadSignQuestionIds, search, favoritesOnly, favoriteIds]);
   const activeCategoryLabel = category === "all" ? "全部" : getDmvCategoryLabel(category);
   const questionCountHint = revealAnswer
     ? `共 ${filtered.length} 题 · ${activeCategoryLabel}`
@@ -82,11 +88,7 @@ export function DmvQuestionsBrowser({ questions }: DmvQuestionsBrowserProps) {
 
   function selectAnswer(question: DmvQuestion, optionIndex: number) {
     setSelectedById((current) => ({ ...current, [question.id]: optionIndex }));
-    if (optionIndex === question.correctAnswerIndex) {
-      removeWrongQuestion(question.id);
-    } else {
-      addWrongQuestion(question.id);
-    }
+    recordAnswer(question.id, optionIndex === question.correctAnswerIndex);
   }
 
   function scrollToQuestionBrowser() {
@@ -126,6 +128,19 @@ export function DmvQuestionsBrowser({ questions }: DmvQuestionsBrowserProps) {
             {revealAnswer ? <Eye size={12} aria-hidden="true" /> : <EyeOff size={12} aria-hidden="true" />}
             {revealAnswer ? "显示答案" : "隐藏答案"}
           </button>
+          <button
+            type="button"
+            onClick={() => setFavoritesOnly((current) => !current)}
+            aria-pressed={favoritesOnly}
+            className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors active:scale-[0.98] ${
+              favoritesOnly ? "bg-amber-500 text-white" : "bg-zinc-100 text-zinc-600"
+            }`}
+          >
+            ★ 只看收藏
+          </button>
+          <span className="ml-auto">
+            <DmvLanguageToggle />
+          </span>
         </div>
         <HorizontalPillTabs
           className="mt-1"

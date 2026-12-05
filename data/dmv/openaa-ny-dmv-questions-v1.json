@@ -1,7 +1,7 @@
 {
   "_meta": {
     "name": "OpenAA 纽约 DMV 中文笔试题库 V1",
-    "version": "2026-12-04",
+    "version": "2026-12-04-en",
     "language": "zh-CN",
     "jurisdiction": "New York",
     "totalQuestions": 150,
@@ -49,7 +49,17 @@
         "sign",
         "stop"
       ],
-      "conceptId": "ny-001"
+      "conceptId": "ny-001",
+      "english": {
+        "question": "When you see this sign, what must you do?",
+        "choices": [
+          "Honk and continue",
+          "Come to a complete stop, then proceed when safe",
+          "Slow down and continue",
+          "Stop only if pedestrians are present"
+        ],
+        "explanation": "A STOP sign requires a complete stop."
+      }
     },
     {
       "id": 2,
@@ -71,7 +81,17 @@
         "sign",
         "yield"
       ],
-      "conceptId": "ny-002"
+      "conceptId": "ny-002",
+      "english": {
+        "question": "What does this sign mean?",
+        "choices": [
+          "Keep right",
+          "Yield; stop if necessary",
+          "Do not enter",
+          "Stop"
+        ],
+        "explanation": "A YIELD sign means you must give the right-of-way."
+      }
     },
     {
       "id": 3,
@@ -92,7 +112,17 @@
       "tags": [
         "sign"
       ],
-      "conceptId": "ny-003"
+      "conceptId": "ny-003",
+      "english": {
+        "question": "What does this sign warn you about?",
+        "choices": [
+          "Railroad crossing ahead",
+          "School ahead",
+          "Hospital ahead",
+          "Traffic signal ahead"
+        ],
+        "explanation": "The traffic-signal symbol warns of a traffic signal ahead."
+      }
     },
     {
       "id": 4,
@@ -113,7 +143,17 @@
       "tags": [
         "sign"
       ],
-      "conceptId": "ny-004"
+      "conceptId": "ny-004",
+      "english": {
+        "question": "What does this sign mean?",
+        "choices": [
+          "Do not enter",
+          "No U-turn",
+          "No left turn",
+          "Left turn only"
+        ],
+        "explanation": "A left-turn arrow with a red circle and slash means no left turn."
+      }
     },
     {
       "id": 5,
@@ -134,7 +174,17 @@
       "tags": [
         "sign"
       ],
-      "conceptId": "ny-005"
+      "conceptId": "ny-005",
+      "english": {
+        "question": "What does this sign mean?",
+        "choices": [
+          "Keep right",
+          "Two-way traffic ahead",
+          "No U-turn",
+          "No left turn"
+        ],
+        "explanation": "A U-shaped arrow with a red slash means no U-turn."
+      }
     },
     {
       "id": 6,
@@ -155,7 +205,17 @@
       "tags": [
         "sign"
       ],
-      "conceptId": "ny-006"
+      "conceptId": "ny-006",
+      "english": {
+        "question": "How should you drive when you see this sign?",
+        "choices": [
+          "Do not enter",
+          "Keep right",
+          "Keep left",
+          "Stop"
+        ],
+        "explanation": "KEEP RIGHT means traffic should pass to the right."
+      }
     },
     {
       "id": 7,
@@ -176,7 +236,17 @@
       "tags": [
         "sign"
       ],
-      "conceptId": "ny-007"
+      "conceptId": "ny-007",
+      "english": {
+        "question": "What does this sign mean?",
+        "choices": [
+          "One way",
+          "Stop",
+          "Yield",
+          "Do not enter"
+        ],
+        "explanation": "DO NOT ENTER prohibits entering from that direction."
+      }
     },
     {
       "id": 8,
@@ -198,7 +268,17 @@
         "sign",
         "weather"
       ],
-      "conceptId": "ny-008"
+      "conceptId": "ny-008",
+      "english": {
+        "question": "What does this sign warn you about?",
+        "choices": [
+          "School ahead",
+          "Railroad crossing ahead",
+          "Slippery road when wet",
+          "Road work ahead"
+        ],
+        "explanation": "The skidding-car symbol warns that the road may be slippery when wet."
+      }
     },
     {
       "id": 9,
@@ -219,7 +299,17 @@
       "tags": [
         "sign"
       ],
-      "conceptId": "ny-009"
+      "conceptId": "ny-009",
+      "english": {
+        "question": "What does this sign usually mean?",
+        "choices": [
+          "No parking",
+          "School zone",
+          "Railroad crossing",
+          "Hospital direction"
+        ],
+        "explanation": "The yellow railroad warning sign alerts drivers to a railroad crossing ahead."
+      }
     },
     {
       "id": 10,
@@ -240,7 +330,17 @@
       "tags": [
         "sign"
       ],
-      "conceptId": "ny-010"
+      "conceptId": "ny-010",
+      "english": {
+        "question": "What does this sign warn drivers about?",
+        "choices": [
+          "Hospital ahead",
+          "Road closed ahead",
+          "Road work ahead",
+          "School area or school crossing"
+        ],
+        "explanation": "A school warning sign alerts drivers to children or students crossing."
+      }
     },
     {
       "id": 11,
@@ -261,7 +361,17 @@
       "tags": [
         "sign"
       ],
-      "conceptId": "ny-011"
+      "conceptId": "ny-011",
+      "english": {
+        "question": "What does this sign mean?",
+        "choices": [
+          "Divided highway ends",
+          "One-way road",
+          "Lane ends",
+          "Two-way traffic"
+        ],
+        "explanation": "Opposing arrows indicate two-way traffic."
+      }
     },
     {
       "id": 12,
@@ -283,7 +393,17 @@
         "sign",
         "merge"
       ],
-      "conceptId": "ny-012"
+      "conceptId": "ny-012",
+      "english": {
+        "question": "What does this sign mean?",
+        "choices": [
+          "Road closed ahead",
+          "Right lane ends; merge left",
+          "Stop and yield",
+          "Left turn only"
+        ],
+        "explanation": "A lane-ending sign warns you to merge safely before the lane ends."
+      }
     },
     {
       "id": 13,
@@ -304,7 +424,17 @@
       "tags": [
         "sign"
       ],
-      "conceptId": "ny-013"
+      "conceptId": "ny-013",
+      "english": {
+        "question": "What does this sign mean?",
+        "choices": [
+          "Road closed",
+          "Railroad crossing ahead",
+          "Divided highway begins",
+          "Divided highway ends"
+        ],
+        "explanation": "This sign warns that the divided highway is ending."
+      }
     },
     {
       "id": 14,
@@ -325,7 +455,17 @@
       "tags": [
         "sign"
       ],
-      "conceptId": "ny-014"
+      "conceptId": "ny-014",
+      "english": {
+        "question": "What does this sign warn you about?",
+        "choices": [
+          "Hospital ahead",
+          "Upgrade ahead",
+          "Slippery road ahead",
+          "Downgrade ahead"
+        ],
+        "explanation": "The truck-on-slope symbol warns of a steep grade or downgrade ahead."
+      }
     },
     {
       "id": 15,
@@ -346,7 +486,17 @@
       "tags": [
         "sign"
       ],
-      "conceptId": "ny-015"
+      "conceptId": "ny-015",
+      "english": {
+        "question": "What does this sign usually indicate?",
+        "choices": [
+          "Parking area",
+          "Work zone",
+          "Hospital or medical services",
+          "School area"
+        ],
+        "explanation": "A white H on a blue background indicates hospital or medical services."
+      }
     },
     {
       "id": 16,
@@ -368,7 +518,17 @@
         "sign",
         "merge"
       ],
-      "conceptId": "ny-016"
+      "conceptId": "ny-016",
+      "english": {
+        "question": "What does this sign mean?",
+        "choices": [
+          "Traffic merging from the right",
+          "Right turn only",
+          "Two-way traffic ahead",
+          "Merging prohibited"
+        ],
+        "explanation": "A merge sign warns that traffic may enter from the right."
+      }
     },
     {
       "id": 17,
@@ -389,7 +549,17 @@
       "tags": [
         "red-light"
       ],
-      "conceptId": "ny-017"
+      "conceptId": "ny-017",
+      "english": {
+        "question": "What should a driver do at a flashing red light?",
+        "choices": [
+          "Honk and continue",
+          "Slow down without stopping",
+          "Come to a complete stop as at a STOP sign, then proceed when safe",
+          "Drive through quickly"
+        ],
+        "explanation": "Treat a flashing red light like a STOP sign."
+      }
     },
     {
       "id": 18,
@@ -410,7 +580,17 @@
       "tags": [
         "yellow-light"
       ],
-      "conceptId": "ny-018"
+      "conceptId": "ny-018",
+      "english": {
+        "question": "What does a flashing yellow light usually mean?",
+        "choices": [
+          "Road closed",
+          "Slow down and proceed with caution",
+          "You must stop",
+          "Speed up"
+        ],
+        "explanation": "A flashing yellow light is a warning; slow down and proceed carefully."
+      }
     },
     {
       "id": 19,
@@ -431,7 +611,17 @@
       "tags": [
         "police"
       ],
-      "conceptId": "ny-019"
+      "conceptId": "ny-019",
+      "english": {
+        "question": "If a police officer’s directions conflict with a traffic signal, whom should you obey?",
+        "choices": [
+          "The first vehicle to arrive",
+          "A roadside sign",
+          "The traffic signal",
+          "The police officer"
+        ],
+        "explanation": "Directions from a police officer or authorized traffic officer take priority."
+      }
     },
     {
       "id": 20,
@@ -452,7 +642,17 @@
       "tags": [
         "green-arrow"
       ],
-      "conceptId": "ny-020"
+      "conceptId": "ny-020",
+      "english": {
+        "question": "What may you do when a green arrow is displayed?",
+        "choices": [
+          "You must stop",
+          "Go straight only",
+          "Drive in any direction",
+          "Proceed in the direction of the arrow while still watching for pedestrians and vehicles"
+        ],
+        "explanation": "A green arrow permits movement in the arrow’s direction, but you must still proceed safely."
+      }
     },
     {
       "id": 21,
@@ -473,7 +673,17 @@
       "tags": [
         "pavement"
       ],
-      "conceptId": "ny-021"
+      "conceptId": "ny-021",
+      "english": {
+        "question": "What do double solid yellow lines usually mean?",
+        "choices": [
+          "They separate opposing traffic and generally prohibit crossing to pass",
+          "Passing is always allowed",
+          "Road work area",
+          "Bus lane only"
+        ],
+        "explanation": "Double solid yellow lines generally prohibit crossing to pass."
+      }
     },
     {
       "id": 22,
@@ -494,7 +704,17 @@
       "tags": [
         "lane"
       ],
-      "conceptId": "ny-022"
+      "conceptId": "ny-022",
+      "english": {
+        "question": "What does a broken white line separating lanes in the same direction mean?",
+        "choices": [
+          "Emergency vehicles only",
+          "You must stop",
+          "You may change lanes when it is safe",
+          "Lane changes are prohibited"
+        ],
+        "explanation": "Broken white lines separate lanes traveling in the same direction and may be crossed when safe."
+      }
     },
     {
       "id": 23,
@@ -515,7 +735,17 @@
       "tags": [
         "intersection"
       ],
-      "conceptId": "ny-023"
+      "conceptId": "ny-023",
+      "english": {
+        "question": "At an uncontrolled intersection, if two vehicles arrive at the same time, which vehicle normally goes first?",
+        "choices": [
+          "The faster vehicle",
+          "The larger vehicle",
+          "The vehicle on the left",
+          "The vehicle on the right"
+        ],
+        "explanation": "Yield to the vehicle on your right."
+      }
     },
     {
       "id": 24,
@@ -536,7 +766,17 @@
       "tags": [
         "left-turn"
       ],
-      "conceptId": "ny-024"
+      "conceptId": "ny-024",
+      "english": {
+        "question": "When turning left, what should you do if an oncoming vehicle is going straight?",
+        "choices": [
+          "Honk so the other driver stops",
+          "Accelerate through the turn",
+          "Turn first",
+          "Yield to the oncoming vehicle"
+        ],
+        "explanation": "A left-turning driver normally must yield to oncoming traffic and pedestrians."
+      }
     },
     {
       "id": 25,
@@ -557,7 +797,17 @@
       "tags": [
         "driveway"
       ],
-      "conceptId": "ny-025"
+      "conceptId": "ny-025",
+      "english": {
+        "question": "When entering a roadway from a private driveway, what should you do?",
+        "choices": [
+          "Yield to vehicles and pedestrians on the roadway",
+          "Traffic on the roadway must yield to you",
+          "Honk before entering",
+          "Enter quickly"
+        ],
+        "explanation": "When entering from a driveway, parking lot, or alley, yield to roadway traffic and pedestrians."
+      }
     },
     {
       "id": 26,
@@ -578,7 +828,17 @@
       "tags": [
         "pedestrian"
       ],
-      "conceptId": "ny-026"
+      "conceptId": "ny-026",
+      "english": {
+        "question": "What should a driver do for a pedestrian crossing in a lawful crosswalk?",
+        "choices": [
+          "Drive around the pedestrian",
+          "Slow or stop and yield",
+          "Honk so the pedestrian walks faster",
+          "Yield only when the light is green"
+        ],
+        "explanation": "Drivers must yield to pedestrians who have the right-of-way in a crosswalk."
+      }
     },
     {
       "id": 27,
@@ -599,7 +859,17 @@
       "tags": [
         "pedestrian"
       ],
-      "conceptId": "ny-027"
+      "conceptId": "ny-027",
+      "english": {
+        "question": "What must a driver do when a blind pedestrian using a white cane or guide dog is crossing?",
+        "choices": [
+          "Yield only at a traffic signal",
+          "Yield the right-of-way",
+          "Honk a warning",
+          "Continue driving"
+        ],
+        "explanation": "Drivers must yield to a blind pedestrian using a white cane or guide dog."
+      }
     },
     {
       "id": 28,
@@ -620,7 +890,17 @@
       "tags": [
         "emergency"
       ],
-      "conceptId": "ny-028"
+      "conceptId": "ny-028",
+      "english": {
+        "question": "What should you do when you hear a siren or see the warning lights of an emergency vehicle?",
+        "choices": [
+          "Speed up",
+          "Safely pull to the right and stop so it can pass",
+          "Stop immediately in your lane",
+          "Follow the emergency vehicle"
+        ],
+        "explanation": "Safely pull to the right and stop until the emergency vehicle has passed."
+      }
     },
     {
       "id": 29,
@@ -641,7 +921,17 @@
       "tags": [
         "school-bus"
       ],
-      "conceptId": "ny-029"
+      "conceptId": "ny-029",
+      "english": {
+        "question": "In New York, when a stopped school bus is loading or unloading students with red lights flashing, what must drivers normally do?",
+        "choices": [
+          "Only traffic traveling in the same direction must stop",
+          "Proceed if no students are visible",
+          "Traffic in both directions must stop",
+          "Only slow down"
+        ],
+        "explanation": "In New York, traffic in both directions generally must stop for a school bus displaying flashing red lights."
+      }
     },
     {
       "id": 30,
@@ -662,7 +952,17 @@
       "tags": [
         "right-turn"
       ],
-      "conceptId": "ny-030"
+      "conceptId": "ny-030",
+      "english": {
+        "question": "How should you prepare for a right turn?",
+        "choices": [
+          "Turn right from the left side of the road",
+          "Move as far right as practical and signal in advance",
+          "Do not signal",
+          "Check mirrors only after starting the turn"
+        ],
+        "explanation": "Signal in advance, position your vehicle properly, and watch for pedestrians and bicyclists."
+      }
     },
     {
       "id": 31,
@@ -683,7 +983,17 @@
       "tags": [
         "left-turn"
       ],
-      "conceptId": "ny-031"
+      "conceptId": "ny-031",
+      "english": {
+        "question": "What should you do before making a left turn?",
+        "choices": [
+          "Stop and back up",
+          "Signal left in advance and yield to oncoming traffic and pedestrians",
+          "Move as far right as possible",
+          "Do not signal"
+        ],
+        "explanation": "Signal before turning and watch for oncoming vehicles, pedestrians, and bicyclists."
+      }
     },
     {
       "id": 32,
@@ -704,7 +1014,17 @@
       "tags": [
         "left-turn"
       ],
-      "conceptId": "ny-032"
+      "conceptId": "ny-032",
+      "english": {
+        "question": "While waiting at an intersection to turn left, how should you normally position your front wheels?",
+        "choices": [
+          "Turn them sharply left in advance",
+          "Keep them straight",
+          "Turn them right",
+          "Any position is acceptable"
+        ],
+        "explanation": "Keeping the wheels straight while waiting to turn left is safer."
+      }
     },
     {
       "id": 33,
@@ -725,7 +1045,17 @@
       "tags": [
         "highway"
       ],
-      "conceptId": "ny-033"
+      "conceptId": "ny-033",
+      "english": {
+        "question": "What should you do if you miss your highway exit?",
+        "choices": [
+          "Back up to the exit",
+          "Continue to the next exit",
+          "Make a U-turn on the shoulder",
+          "Stop immediately"
+        ],
+        "explanation": "If you miss an exit, continue to the next exit."
+      }
     },
     {
       "id": 34,
@@ -746,7 +1076,17 @@
       "tags": [
         "traffic-light"
       ],
-      "conceptId": "ny-034"
+      "conceptId": "ny-034",
+      "english": {
+        "question": "A yellow light appears as you approach an intersection and you can stop safely. What should you do?",
+        "choices": [
+          "Speed up to get through",
+          "Prepare to stop",
+          "Honk and continue",
+          "Move into the left lane"
+        ],
+        "explanation": "A yellow light warns that the signal is about to turn red; stop if you can do so safely."
+      }
     },
     {
       "id": 35,
@@ -767,7 +1107,17 @@
       "tags": [
         "blind-spot"
       ],
-      "conceptId": "ny-035"
+      "conceptId": "ny-035",
+      "english": {
+        "question": "What are the most important steps before changing lanes?",
+        "choices": [
+          "Honk",
+          "Signal, check mirrors, and check your blind spot",
+          "Look only ahead",
+          "Accelerate"
+        ],
+        "explanation": "Before changing lanes, signal, check your mirrors, and turn your head to check the blind spot."
+      }
     },
     {
       "id": 36,
@@ -788,7 +1138,17 @@
       "tags": [
         "blind-spot"
       ],
-      "conceptId": "ny-036"
+      "conceptId": "ny-036",
+      "english": {
+        "question": "What is a blind spot?",
+        "choices": [
+          "The area directly in front of your vehicle",
+          "An area your headlights do not illuminate",
+          "An area that is difficult to see in your mirrors",
+          "An area that exists only at night"
+        ],
+        "explanation": "A blind spot is an area around your vehicle that is not easily visible in the mirrors."
+      }
     },
     {
       "id": 37,
@@ -809,7 +1169,17 @@
       "tags": [
         "passing"
       ],
-      "conceptId": "ny-037"
+      "conceptId": "ny-037",
+      "english": {
+        "question": "On which side should you normally pass another vehicle?",
+        "choices": [
+          "Left",
+          "Either side at any time",
+          "Right",
+          "Shoulder"
+        ],
+        "explanation": "In most situations, pass on the left."
+      }
     },
     {
       "id": 38,
@@ -830,7 +1200,17 @@
       "tags": [
         "passing"
       ],
-      "conceptId": "ny-038"
+      "conceptId": "ny-038",
+      "english": {
+        "question": "When must you never pass another vehicle?",
+        "choices": [
+          "When the road is straight",
+          "When it has stopped for a pedestrian",
+          "When the vehicle ahead is slow",
+          "During daylight"
+        ],
+        "explanation": "Never pass a vehicle that has stopped to allow a pedestrian to cross."
+      }
     },
     {
       "id": 39,
@@ -851,7 +1231,17 @@
       "tags": [
         "parking"
       ],
-      "conceptId": "ny-039"
+      "conceptId": "ny-039",
+      "english": {
+        "question": "In New York, how far from a fire hydrant must you generally park?",
+        "choices": [
+          "15 feet",
+          "5 feet",
+          "30 feet",
+          "10 feet"
+        ],
+        "explanation": "New York generally prohibits parking within 15 feet of a fire hydrant."
+      }
     },
     {
       "id": 40,
@@ -872,7 +1262,17 @@
       "tags": [
         "parking"
       ],
-      "conceptId": "ny-040"
+      "conceptId": "ny-040",
+      "english": {
+        "question": "When parked along a curb, how far may your vehicle normally be from the curb?",
+        "choices": [
+          "6 inches",
+          "18 inches",
+          "3 feet",
+          "12 inches"
+        ],
+        "explanation": "When parallel parked, your wheels should generally be within 12 inches of the curb."
+      }
     },
     {
       "id": 41,
@@ -893,7 +1293,17 @@
       "tags": [
         "parking"
       ],
-      "conceptId": "ny-041"
+      "conceptId": "ny-041",
+      "english": {
+        "question": "When parking uphill next to a curb, which way should you normally turn the front wheels?",
+        "choices": [
+          "Keep them straight",
+          "Any direction",
+          "Left, away from the curb",
+          "Right, toward the curb"
+        ],
+        "explanation": "When parking uphill with a curb, turn the front wheels away from the curb."
+      }
     },
     {
       "id": 42,
@@ -914,7 +1324,17 @@
       "tags": [
         "parking"
       ],
-      "conceptId": "ny-042"
+      "conceptId": "ny-042",
+      "english": {
+        "question": "When parking downhill, which way should you normally turn the front wheels?",
+        "choices": [
+          "Left",
+          "Away from the curb",
+          "Toward the curb",
+          "Straight ahead"
+        ],
+        "explanation": "When parking downhill, turn the front wheels toward the curb."
+      }
     },
     {
       "id": 43,
@@ -935,7 +1355,17 @@
       "tags": [
         "speed"
       ],
-      "conceptId": "ny-043"
+      "conceptId": "ny-043",
+      "english": {
+        "question": "On many New York roads without another posted speed limit, what is the maximum speed limit?",
+        "choices": [
+          "55 mph",
+          "65 mph",
+          "45 mph",
+          "75 mph"
+        ],
+        "explanation": "The statewide maximum speed limit is 55 mph unless another limit is posted."
+      }
     },
     {
       "id": 44,
@@ -956,7 +1386,17 @@
       "tags": [
         "speed"
       ],
-      "conceptId": "ny-044"
+      "conceptId": "ny-044",
+      "english": {
+        "question": "What determines a safe driving speed?",
+        "choices": [
+          "Weather, road, traffic, and visibility conditions",
+          "The driver’s mood",
+          "The vehicle’s price",
+          "Only the posted speed limit"
+        ],
+        "explanation": "Adjust your speed for road, weather, traffic, and visibility conditions."
+      }
     },
     {
       "id": 45,
@@ -977,7 +1417,17 @@
       "tags": [
         "weather"
       ],
-      "conceptId": "ny-045"
+      "conceptId": "ny-045",
+      "english": {
+        "question": "How should you adjust your driving on a rainy or slippery road?",
+        "choices": [
+          "Maintain your normal speed",
+          "Brake hard to test traction",
+          "Slow down and increase following distance",
+          "Change lanes frequently"
+        ],
+        "explanation": "Wet or slippery roads increase stopping distance, so slow down and leave more space."
+      }
     },
     {
       "id": 46,
@@ -998,7 +1448,17 @@
       "tags": [
         "skid"
       ],
-      "conceptId": "ny-046"
+      "conceptId": "ny-046",
+      "english": {
+        "question": "What should you generally do if your vehicle begins to skid?",
+        "choices": [
+          "Steer gently in the direction the rear of the vehicle is sliding and avoid hard braking",
+          "Accelerate",
+          "Steer sharply the opposite way",
+          "Brake hard"
+        ],
+        "explanation": "Stay calm, avoid hard braking or abrupt steering, and steer to regain control."
+      }
     },
     {
       "id": 47,
@@ -1019,7 +1479,17 @@
       "tags": [
         "highway"
       ],
-      "conceptId": "ny-047"
+      "conceptId": "ny-047",
+      "english": {
+        "question": "What is one important difference between highway and ordinary-road driving?",
+        "choices": [
+          "Highways have no rules",
+          "Highways may be used only at night",
+          "Lane changes are prohibited on highways",
+          "Highway speeds are usually higher, so you must observe and plan farther ahead"
+        ],
+        "explanation": "Higher highway speeds require more following distance and earlier decisions."
+      }
     },
     {
       "id": 48,
@@ -1040,7 +1510,17 @@
       "tags": [
         "highway"
       ],
-      "conceptId": "ny-048"
+      "conceptId": "ny-048",
+      "english": {
+        "question": "When leaving a highway for a lower-speed road, what should you do?",
+        "choices": [
+          "Stop immediately",
+          "Maintain highway speed",
+          "Turn off your headlights",
+          "Check your speedometer and reduce speed to the lower limit"
+        ],
+        "explanation": "After leaving a highway, check your speed and slow to the applicable limit."
+      }
     },
     {
       "id": 49,
@@ -1061,7 +1541,17 @@
       "tags": [
         "alcohol"
       ],
-      "conceptId": "ny-049"
+      "conceptId": "ny-049",
+      "english": {
+        "question": "What BAC is an important threshold for DWI for most drivers in New York?",
+        "choices": [
+          "0.02%",
+          "0.20%",
+          "0.05%",
+          "0.08%"
+        ],
+        "explanation": "For most drivers, a BAC of 0.08% or higher is an important DWI threshold in New York."
+      }
     },
     {
       "id": 50,
@@ -1082,7 +1572,17 @@
       "tags": [
         "alcohol"
       ],
-      "conceptId": "ny-050"
+      "conceptId": "ny-050",
+      "english": {
+        "question": "How can alcohol affect driving?",
+        "choices": [
+          "It makes reactions faster",
+          "It reduces judgment and reaction ability",
+          "It improves vision",
+          "It improves concentration"
+        ],
+        "explanation": "Alcohol impairs judgment, reaction time, and vehicle control."
+      }
     },
     {
       "id": 51,
@@ -1103,7 +1603,17 @@
       "tags": [
         "alcohol"
       ],
-      "conceptId": "ny-051"
+      "conceptId": "ny-051",
+      "english": {
+        "question": "What is the most reliable way to remove alcohol from your body?",
+        "choices": [
+          "Take a cold shower",
+          "Drink coffee",
+          "Exercise until you sweat",
+          "Time and rest"
+        ],
+        "explanation": "Only time allows the body to metabolize alcohol."
+      }
     },
     {
       "id": 52,
@@ -1124,7 +1634,17 @@
       "tags": [
         "seat-belt"
       ],
-      "conceptId": "ny-052"
+      "conceptId": "ny-052",
+      "english": {
+        "question": "When should seat belts be used?",
+        "choices": [
+          "Only in rain",
+          "Only on long trips",
+          "Every trip; drivers and passengers should buckle up",
+          "Only on highways"
+        ],
+        "explanation": "Seat belts should be used on every trip."
+      }
     },
     {
       "id": 53,
@@ -1145,7 +1665,17 @@
       "tags": [
         "defensive"
       ],
-      "conceptId": "ny-053"
+      "conceptId": "ny-053",
+      "english": {
+        "question": "What is the basic idea of defensive driving?",
+        "choices": [
+          "Anticipate that others may make mistakes and maintain a safe space cushion",
+          "Always drive faster",
+          "Assume others will yield to you",
+          "Look only straight ahead"
+        ],
+        "explanation": "Defensive driving means observing, anticipating hazards, and maintaining safe space."
+      }
     },
     {
       "id": 54,
@@ -1166,7 +1696,17 @@
       "tags": [
         "bicycle"
       ],
-      "conceptId": "ny-054"
+      "conceptId": "ny-054",
+      "english": {
+        "question": "How should you drive around bicyclists?",
+        "choices": [
+          "Keep a safe distance and pass patiently",
+          "Pass very closely",
+          "Pass on the shoulder",
+          "Honk to force them aside"
+        ],
+        "explanation": "Bicyclists are roadway users; give them safe space and pass carefully."
+      }
     },
     {
       "id": 55,
@@ -1187,7 +1727,17 @@
       "tags": [
         "crash"
       ],
-      "conceptId": "ny-055"
+      "conceptId": "ny-055",
+      "english": {
+        "question": "What should you do after a crash in which someone is injured or killed?",
+        "choices": [
+          "Only take photographs",
+          "Leave immediately",
+          "Stop, provide required information, assist as appropriate, and report the crash as required",
+          "Call only your insurance company"
+        ],
+        "explanation": "A driver involved in an injury or fatal crash must stop and comply with reporting and assistance requirements."
+      }
     },
     {
       "id": 56,
@@ -1208,7 +1758,17 @@
       "tags": [
         "license"
       ],
-      "conceptId": "ny-056"
+      "conceptId": "ny-056",
+      "english": {
+        "question": "After changing the address on your driver license record, how soon must you generally notify the New York DMV?",
+        "choices": [
+          "Within six months",
+          "Within 10 days",
+          "No notification is required",
+          "Within 30 days"
+        ],
+        "explanation": "New York generally requires you to notify DMV of an address change within 10 days."
+      }
     },
     {
       "id": 57,
@@ -1229,7 +1789,17 @@
       "tags": [
         "sign-color"
       ],
-      "conceptId": "ny-057"
+      "conceptId": "ny-057",
+      "english": {
+        "question": "What do red traffic signs usually communicate?",
+        "choices": [
+          "Service information",
+          "Prohibition, stopping, or yielding requirements",
+          "Scenic-area information",
+          "Highway exits"
+        ],
+        "explanation": "Red is commonly used for STOP, YIELD, DO NOT ENTER, and other regulatory messages."
+      }
     },
     {
       "id": 58,
@@ -1250,7 +1820,17 @@
       "tags": [
         "sign-shape"
       ],
-      "conceptId": "ny-058"
+      "conceptId": "ny-058",
+      "english": {
+        "question": "What type of sign is usually a yellow diamond?",
+        "choices": [
+          "Parking permission",
+          "Warning sign",
+          "Service sign",
+          "Hospital direction"
+        ],
+        "explanation": "A yellow diamond is generally a warning sign."
+      }
     },
     {
       "id": 59,
@@ -1271,7 +1851,17 @@
       "tags": [
         "sign-shape"
       ],
-      "conceptId": "ny-059"
+      "conceptId": "ny-059",
+      "english": {
+        "question": "What does an octagonal sign almost always mean?",
+        "choices": [
+          "Yield",
+          "Railroad crossing",
+          "Stop",
+          "Hospital"
+        ],
+        "explanation": "The red octagonal sign is the STOP sign."
+      }
     },
     {
       "id": 60,
@@ -1296,10 +1886,10 @@
       "english": {
         "question": "What does a five-sided traffic sign indicate?",
         "choices": [
-          "A school zone or school crossing",
           "A railroad crossing",
-          "A no-passing zone",
-          "Hospital services"
+          "Hospital services",
+          "A school zone or school crossing",
+          "A no-passing zone"
         ],
         "explanation": "A five-sided sign marks a school zone or school crossing."
       }
@@ -1327,10 +1917,10 @@
       "english": {
         "question": "What does a yellow pennant-shaped sign on the left side of the road mean?",
         "choices": [
-          "A no-passing zone begins",
-          "Yield ahead",
           "Road work ahead",
-          "Left turn only"
+          "Yield ahead",
+          "Left turn only",
+          "A no-passing zone begins"
         ],
         "explanation": "A yellow pennant marks the beginning of a no-passing zone."
       }
@@ -1358,10 +1948,10 @@
       "english": {
         "question": "What does a round yellow sign with a black X and the letters RR mean?",
         "choices": [
-          "A railroad crossing is ahead",
           "A roundabout is ahead",
           "No parking",
-          "A school is ahead"
+          "A school is ahead",
+          "A railroad crossing is ahead"
         ],
         "explanation": "The round yellow RR sign warns of a railroad crossing ahead."
       }
@@ -1391,8 +1981,8 @@
         "choices": [
           "Construction or maintenance zones",
           "Hospital areas",
-          "School zones",
-          "Rest areas"
+          "Rest areas",
+          "School zones"
         ],
         "explanation": "Orange signs warn of construction or maintenance conditions."
       }
@@ -1481,10 +2071,10 @@
       "english": {
         "question": "What must a driver do at a steady red arrow?",
         "choices": [
-          "Stop and do not turn in the arrow direction until permitted",
           "Slow down and turn",
-          "Honk and turn",
-          "Yield only to pedestrians"
+          "Stop and do not turn in the arrow direction until permitted",
+          "Yield only to pedestrians",
+          "Honk and turn"
         ],
         "explanation": "A red arrow requires a stop and prohibits movement in the arrow direction until allowed."
       }
@@ -1512,10 +2102,10 @@
       "english": {
         "question": "Outside New York City, when may you normally turn right at a red light?",
         "choices": [
-          "After a full stop, if no sign prohibits it, and after yielding",
+          "Never",
           "Without stopping",
-          "Only when a driver behind honks",
-          "Never"
+          "After a full stop, if no sign prohibits it, and after yielding",
+          "Only when a driver behind honks"
         ],
         "explanation": "New York State normally allows it after a full stop and yielding; in New York City, a turn on red is prohibited unless a sign permits it."
       }
@@ -1542,10 +2132,10 @@
       "english": {
         "question": "What does a steady yellow traffic light mean?",
         "choices": [
-          "The light is about to turn red; stop if you can do so safely",
-          "Speed up immediately",
+          "You have the right-of-way",
           "The intersection is permanently closed",
-          "You have the right-of-way"
+          "Speed up immediately",
+          "The light is about to turn red; stop if you can do so safely"
         ],
         "explanation": "A steady yellow light warns that red is next; do not try to beat the light."
       }
@@ -1572,10 +2162,10 @@
       "english": {
         "question": "How should you proceed when a traffic signal is completely dark?",
         "choices": [
-          "Stop as you would at a STOP sign and yield carefully",
+          "Look only to the left",
           "Continue at the same speed",
           "Follow the vehicle ahead without stopping",
-          "Look only to the left"
+          "Stop as you would at a STOP sign and yield carefully"
         ],
         "explanation": "Treat an inoperative traffic signal as a STOP sign."
       }
@@ -1602,8 +2192,8 @@
       "english": {
         "question": "At an uncontrolled intersection, what should you do if another vehicle is already in the intersection?",
         "choices": [
-          "Yield to the vehicle already in the intersection",
           "Accelerate ahead of it",
+          "Yield to the vehicle already in the intersection",
           "Honk to make it stop",
           "Pass on the shoulder"
         ],
@@ -1633,9 +2223,9 @@
         "question": "At an unsigned T-intersection, what must a driver on the road that ends do?",
         "choices": [
           "Yield to traffic and pedestrians on the through road",
+          "Continue without slowing",
           "Go first",
-          "Yield only to large vehicles",
-          "Continue without slowing"
+          "Yield only to large vehicles"
         ],
         "explanation": "Traffic on the road that ends must yield to traffic on the through road."
       }
@@ -1662,10 +2252,10 @@
       "english": {
         "question": "Who has the right-of-way when you enter a roundabout?",
         "choices": [
-          "Traffic already in the roundabout and pedestrians",
           "Vehicles waiting to enter",
           "The fastest vehicle",
-          "Only buses"
+          "Only buses",
+          "Traffic already in the roundabout and pedestrians"
         ],
         "explanation": "Drivers entering a roundabout must yield to traffic already inside and to pedestrians."
       }
@@ -1692,10 +2282,10 @@
       "english": {
         "question": "What should you do if an emergency vehicle approaches while you are in an intersection?",
         "choices": [
+          "Speed up and follow it",
           "Clear the intersection, then safely pull right and stop",
-          "Stop in the middle of the intersection",
           "Back out of the intersection",
-          "Speed up and follow it"
+          "Stop in the middle of the intersection"
         ],
         "explanation": "Clear the intersection before pulling to the right and stopping."
       }
@@ -1723,10 +2313,10 @@
       "english": {
         "question": "How far before a turn or lane change should a New York driver normally signal?",
         "choices": [
-          "At least 100 feet",
-          "25 feet",
           "10 feet",
-          "500 feet"
+          "500 feet",
+          "At least 100 feet",
+          "25 feet"
         ],
         "explanation": "The New York manual says to signal at least 100 feet before turning or changing lanes."
       }
@@ -1754,10 +2344,10 @@
       "english": {
         "question": "Outside New York City, when is a left turn on red normally permitted?",
         "choices": [
-          "From one one-way street onto another after stopping and yielding, unless prohibited",
           "From any road onto a two-way road",
-          "Without stopping",
-          "Whenever no pedestrians are visible"
+          "Whenever no pedestrians are visible",
+          "From one one-way street onto another after stopping and yielding, unless prohibited",
+          "Without stopping"
         ],
         "explanation": "New York State normally permits this one-way-to-one-way turn after stopping and yielding; in New York City, a turn on red requires a sign that permits it."
       }
@@ -1784,10 +2374,10 @@
       "english": {
         "question": "What should you do if traffic ahead prevents you from completely clearing an intersection?",
         "choices": [
-          "Wait behind the stop line",
+          "Follow the vehicle ahead into the intersection",
           "Enter and wait in the intersection",
-          "Stop on the crosswalk",
-          "Follow the vehicle ahead into the intersection"
+          "Wait behind the stop line",
+          "Stop on the crosswalk"
         ],
         "explanation": "Do not enter an intersection you cannot clear, even when the light is green."
       }
@@ -1814,10 +2404,10 @@
       "english": {
         "question": "Where should you not make a U-turn?",
         "choices": [
-          "Near a curve or hillcrest where other drivers cannot see you",
+          "In an empty parking lot",
           "On a wide road with clear visibility",
-          "Where a sign permits it",
-          "In an empty parking lot"
+          "Near a curve or hillcrest where other drivers cannot see you",
+          "Where a sign permits it"
         ],
         "explanation": "Never make a U-turn where drivers cannot see your vehicle from a safe distance."
       }
@@ -1845,8 +2435,8 @@
       "english": {
         "question": "What must you do before turning across a bicycle lane?",
         "choices": [
-          "Check carefully and yield to bicyclists and pedestrians",
           "Move directly into the bicycle lane",
+          "Check carefully and yield to bicyclists and pedestrians",
           "Honk so bicyclists stop",
           "Look only in the mirror"
         ],
@@ -1875,10 +2465,10 @@
       "english": {
         "question": "What is most important when choosing a place for a three-point turn?",
         "choices": [
-          "Clear visibility in both directions and little traffic",
-          "Being close to a curve",
           "Being near the top of a hill",
-          "Using an expressway shoulder"
+          "Being close to a curve",
+          "Using an expressway shoulder",
+          "Clear visibility in both directions and little traffic"
         ],
         "explanation": "Make a three-point turn only where drivers in both directions can see you clearly."
       }
@@ -1905,10 +2495,10 @@
       "english": {
         "question": "What is the safest procedure before backing a vehicle?",
         "choices": [
-          "Turn and look behind while checking all around the vehicle",
-          "Rely only on the backup camera",
           "Use only the left mirror",
-          "Back quickly to reduce the time"
+          "Back quickly to reduce the time",
+          "Rely only on the backup camera",
+          "Turn and look behind while checking all around the vehicle"
         ],
         "explanation": "Mirrors and cameras do not replace looking directly behind and around the vehicle."
       }
@@ -1936,9 +2526,9 @@
       "english": {
         "question": "Where should you position your vehicle before a left turn from a two-way road?",
         "choices": [
-          "Close to the center line while remaining in your lane",
-          "Against the right curb",
           "Across the center line",
+          "Against the right curb",
+          "Close to the center line while remaining in your lane",
           "On the shoulder"
         ],
         "explanation": "Approach a left turn near the center line without entering the opposing lane."
@@ -1967,9 +2557,9 @@
         "question": "In which direction does traffic move around the center island of a roundabout?",
         "choices": [
           "Counterclockwise",
-          "Clockwise",
+          "Straight across the center island",
           "Either direction",
-          "Straight across the center island"
+          "Clockwise"
         ],
         "explanation": "Traffic travels counterclockwise around a roundabout."
       }
@@ -1997,8 +2587,8 @@
         "question": "What should you do before starting to pass another vehicle?",
         "choices": [
           "Make sure it is safe and signal left",
-          "Tailgate and change lanes suddenly",
           "Hold the horn while accelerating",
+          "Tailgate and change lanes suddenly",
           "Drive onto the shoulder"
         ],
         "explanation": "Check traffic and blind spots, then signal before moving out to pass."
@@ -2028,8 +2618,8 @@
         "choices": [
           "When you can see both headlights of the passed vehicle in your rearview mirror",
           "As soon as your front bumper is ahead",
-          "When the other driver honks",
-          "At any time"
+          "At any time",
+          "When the other driver honks"
         ],
         "explanation": "Seeing both headlights in your mirror normally indicates enough clearance to return."
       }
@@ -2057,10 +2647,10 @@
       "english": {
         "question": "What does a solid yellow line on your side of the center line mean?",
         "choices": [
-          "You may not cross it to pass",
           "You may pass at any time",
           "Passing is allowed only at night",
-          "You may drive on the shoulder"
+          "You may drive on the shoulder",
+          "You may not cross it to pass"
         ],
         "explanation": "A solid yellow line on your side prohibits crossing it to pass."
       }
@@ -2087,10 +2677,10 @@
       "english": {
         "question": "When may passing on the right be permitted?",
         "choices": [
-          "When the vehicle ahead is turning left and there is enough safe paved roadway",
           "When using the shoulder",
-          "At a railroad crossing",
-          "On a blind curve"
+          "When the vehicle ahead is turning left and there is enough safe paved roadway",
+          "On a blind curve",
+          "At a railroad crossing"
         ],
         "explanation": "You may pass a left-turning vehicle on the right only when there is enough safe paved roadway."
       }
@@ -2118,9 +2708,9 @@
         "question": "May a driver leave the paved roadway to pass another vehicle?",
         "choices": [
           "No",
+          "Yes, when the other vehicle is slow",
           "Yes, when traffic is light",
-          "Yes, during daylight",
-          "Yes, when the other vehicle is slow"
+          "Yes, during daylight"
         ],
         "explanation": "Never leave the paved roadway or use the shoulder to pass."
       }
@@ -2147,10 +2737,10 @@
       "english": {
         "question": "What should you do when another vehicle is passing you?",
         "choices": [
-          "Stay in your lane at a steady speed and slow slightly if needed",
           "Speed up to prevent the pass",
           "Move left",
-          "Honk and follow closely"
+          "Honk and follow closely",
+          "Stay in your lane at a steady speed and slow slightly if needed"
         ],
         "explanation": "Do not accelerate while being passed; stay steady and allow space."
       }
@@ -2177,10 +2767,10 @@
       "english": {
         "question": "How far from a stopped school bus with flashing red lights must you normally stop?",
         "choices": [
-          "At least 20 feet",
-          "5 feet",
+          "50 feet",
           "10 feet",
-          "50 feet"
+          "At least 20 feet",
+          "5 feet"
         ],
         "explanation": "New York normally requires drivers to stop at least 20 feet from the school bus."
       }
@@ -2237,10 +2827,10 @@
       "english": {
         "question": "After stopping for a school bus, when may you proceed?",
         "choices": [
-          "When the red lights stop flashing, the bus moves, or the driver signals you to proceed",
-          "As soon as a child steps off",
           "When a driver behind honks",
-          "After five seconds"
+          "When the red lights stop flashing, the bus moves, or the driver signals you to proceed",
+          "After five seconds",
+          "As soon as a child steps off"
         ],
         "explanation": "Remain stopped until the red lights stop, the bus moves, or the bus driver signals you to proceed."
       }
@@ -2268,10 +2858,10 @@
       "english": {
         "question": "When should you return to your lane after passing a bicyclist?",
         "choices": [
+          "Immediately",
           "Only after leaving the bicyclist a safe amount of space",
-          "As soon as you pass the handlebars",
           "When the bicyclist slows",
-          "Immediately"
+          "As soon as you pass the handlebars"
         ],
         "explanation": "Do not move back too soon; leave the bicyclist safe clearance."
       }
@@ -2299,10 +2889,10 @@
       "english": {
         "question": "Why does passing a large truck require extra distance?",
         "choices": [
-          "The truck is long and has large blind spots, so the pass needs more space",
-          "Trucks always drive below the speed limit",
+          "Trucks cannot use the left lane",
           "Trucks must yield to every vehicle",
-          "Trucks cannot use the left lane"
+          "The truck is long and has large blind spots, so the pass needs more space",
+          "Trucks always drive below the speed limit"
         ],
         "explanation": "Large vehicles are longer and have larger blind spots, so passing takes more time and space."
       }
@@ -2329,10 +2919,10 @@
       "english": {
         "question": "For parallel parking, how large should the space preferably be?",
         "choices": [
-          "About one and one-half times the length of your vehicle",
-          "Exactly the same length",
+          "Three times the vehicle length",
           "Half the vehicle length",
-          "Three times the vehicle length"
+          "About one and one-half times the length of your vehicle",
+          "Exactly the same length"
         ],
         "explanation": "The New York manual recommends a space about one and one-half times your vehicle length."
       }
@@ -2389,9 +2979,9 @@
       "english": {
         "question": "How should you control your speed while backing into a parallel parking space?",
         "choices": [
+          "Look only forward",
           "Back slowly while continuously checking around you",
           "Back in quickly",
-          "Look only forward",
           "Hold the accelerator down"
         ],
         "explanation": "Backing slowly gives you time to observe and correct your position."
@@ -2419,10 +3009,10 @@
       "english": {
         "question": "What should you do before leaving a parked vehicle?",
         "choices": [
-          "Set the parking brake and place the transmission in the proper gear or Park",
           "Leave it in Neutral",
-          "Turn on hazard lights only",
-          "Keep the engine running"
+          "Set the parking brake and place the transmission in the proper gear or Park",
+          "Keep the engine running",
+          "Turn on hazard lights only"
         ],
         "explanation": "The parking brake and proper transmission position help prevent the vehicle from rolling."
       }
@@ -2479,10 +3069,10 @@
       "english": {
         "question": "May you park a vehicle on a crosswalk?",
         "choices": [
-          "No",
-          "Only at night",
           "Only with hazard lights on",
-          "When no pedestrians are present"
+          "No",
+          "When no pedestrians are present",
+          "Only at night"
         ],
         "explanation": "Parking on a crosswalk is prohibited and blocks pedestrian access and visibility."
       }
@@ -2509,9 +3099,9 @@
       "english": {
         "question": "May you park on railroad tracks?",
         "choices": [
-          "Never",
-          "When no train is coming",
           "During daylight",
+          "When no train is coming",
+          "Never",
           "For less than one minute"
         ],
         "explanation": "Parking on railroad tracks is always prohibited."
@@ -2539,10 +3129,10 @@
       "english": {
         "question": "Is double parking legal?",
         "choices": [
-          "Generally no, even if the driver remains in the vehicle",
           "Yes, with hazard lights",
           "Yes, for less than five minutes",
-          "Only in residential areas"
+          "Only in residential areas",
+          "Generally no, even if the driver remains in the vehicle"
         ],
         "explanation": "Double parking blocks a traffic lane and is generally illegal."
       }
@@ -2569,10 +3159,10 @@
       "english": {
         "question": "Who may use a reserved parking space for people with disabilities?",
         "choices": [
+          "Large vehicles",
           "A vehicle displaying a valid permit while serving the eligible person",
           "Anyone making a short stop",
-          "Any pregnant driver automatically",
-          "Large vehicles"
+          "Any pregnant driver automatically"
         ],
         "explanation": "Reserved spaces require a valid disability permit and use for the eligible person."
       }
@@ -2599,10 +3189,10 @@
       "english": {
         "question": "When is parking near road construction or excavation prohibited?",
         "choices": [
-          "When the parked vehicle would obstruct traffic",
+          "When the vehicle is small",
           "After workers leave",
           "Only during rain",
-          "When the vehicle is small"
+          "When the parked vehicle would obstruct traffic"
         ],
         "explanation": "Do not park where your vehicle would block traffic around road work or excavation."
       }
@@ -2629,10 +3219,10 @@
       "english": {
         "question": "Why should you scan well ahead while driving?",
         "choices": [
-          "To identify hazards early and respond smoothly",
           "To avoid using mirrors",
-          "To drive faster",
-          "To signal less often"
+          "To signal less often",
+          "To identify hazards early and respond smoothly",
+          "To drive faster"
         ],
         "explanation": "Looking ahead gives you more time to identify hazards and react safely."
       }
@@ -2660,9 +3250,9 @@
         "question": "When should you increase your following distance?",
         "choices": [
           "On slippery roads, in poor visibility, or behind a large vehicle",
+          "Never",
           "Only during daylight",
-          "When a tailgater is behind you, by moving closer ahead",
-          "Never"
+          "When a tailgater is behind you, by moving closer ahead"
         ],
         "explanation": "Poor conditions and blocked visibility require more time and space to stop."
       }
@@ -2690,9 +3280,9 @@
         "question": "Which abilities can driver distraction take away from driving?",
         "choices": [
           "Your eyes, hands, and attention",
+          "None of your reactions",
           "Only your hearing",
-          "Only night vision",
-          "None of your reactions"
+          "Only night vision"
         ],
         "explanation": "Distraction can take your eyes, hands, or mind away from driving."
       }
@@ -2720,10 +3310,10 @@
       "english": {
         "question": "How should a driver treat handheld phone use or texting while driving?",
         "choices": [
-          "It is illegal and dangerous; stop in a safe place first",
           "It is allowed at low speed",
+          "It is safe with one hand on the wheel",
           "It is allowed in traffic jams",
-          "It is safe with one hand on the wheel"
+          "It is illegal and dangerous; stop in a safe place first"
         ],
         "explanation": "New York prohibits drivers from using handheld mobile devices while driving."
       }
@@ -2750,10 +3340,10 @@
       "english": {
         "question": "What is the safest response to an aggressive driver?",
         "choices": [
-          "Stay calm, avoid confrontation, and let the driver go",
+          "Block the driver’s lane",
           "Race the driver",
-          "Maintain eye contact",
-          "Block the driver’s lane"
+          "Stay calm, avoid confrontation, and let the driver go",
+          "Maintain eye contact"
         ],
         "explanation": "Avoid confrontation and do not escalate aggressive behavior."
       }
@@ -2781,9 +3371,9 @@
         "question": "What should you do if a road-rage driver follows or threatens you?",
         "choices": [
           "Drive to a safe populated or police location and seek help",
-          "Drive home",
+          "Accelerate to a dangerous speed",
           "Stop and argue",
-          "Accelerate to a dangerous speed"
+          "Drive home"
         ],
         "explanation": "Do not lead the driver home or stop to confront them; seek help at a safe location."
       }
@@ -2810,10 +3400,10 @@
       "english": {
         "question": "What should you do when another vehicle follows too closely?",
         "choices": [
-          "Stay calm, increase space ahead, and let it pass when safe",
-          "Brake suddenly to warn it",
           "Speed away",
-          "Change lanes repeatedly"
+          "Change lanes repeatedly",
+          "Stay calm, increase space ahead, and let it pass when safe",
+          "Brake suddenly to warn it"
         ],
         "explanation": "Create more space ahead and allow the tailgater to pass safely; do not brake-check."
       }
@@ -2841,8 +3431,8 @@
         "question": "How must you respond to a work-zone flagger?",
         "choices": [
           "Obey the flagger, even if the direction differs from a temporary sign",
-          "Obey only when police are present",
           "Ignore the flagger",
+          "Obey only when police are present",
           "The direction applies only to trucks"
         ],
         "explanation": "Work-zone flaggers direct traffic for safety, and drivers must obey them."
@@ -2870,10 +3460,10 @@
       "english": {
         "question": "When should you choose the correct lane for a multi-lane roundabout?",
         "choices": [
-          "Before entering, using signs and pavement arrows",
-          "After entering by changing lanes suddenly",
           "By stopping at your exit",
-          "No lane choice is needed"
+          "After entering by changing lanes suddenly",
+          "No lane choice is needed",
+          "Before entering, using signs and pavement arrows"
         ],
         "explanation": "Choose the proper lane before entering to avoid sudden lane changes inside the roundabout."
       }
@@ -2900,10 +3490,10 @@
       "english": {
         "question": "What do frequent yawning, heavy eyelids, or lane drifting indicate?",
         "choices": [
-          "You may be drowsy and should stop safely to rest",
-          "You should drive faster",
           "You should use high beams",
-          "Your tires are overinflated"
+          "You may be drowsy and should stop safely to rest",
+          "Your tires are overinflated",
+          "You should drive faster"
         ],
         "explanation": "These are warning signs of drowsy driving."
       }
@@ -2930,10 +3520,10 @@
       "english": {
         "question": "What is the most reliable response to drowsiness on a long drive?",
         "choices": [
-          "Stop in a safe place and sleep or rest",
-          "Open a window and continue",
+          "Keep driving after coffee",
           "Turn up the music",
-          "Keep driving after coffee"
+          "Open a window and continue",
+          "Stop in a safe place and sleep or rest"
         ],
         "explanation": "Fresh air, loud music, and caffeine do not replace sleep."
       }
@@ -2962,9 +3552,9 @@
         "question": "How should a driver sit for an air bag to work safely?",
         "choices": [
           "Wear the seat belt and keep a reasonable distance from the steering wheel",
+          "Do not wear a seat belt",
           "Sit against the steering wheel",
-          "Place feet on the dashboard",
-          "Do not wear a seat belt"
+          "Place feet on the dashboard"
         ],
         "explanation": "Seat belts and proper seating distance reduce injury from air-bag deployment."
       }
@@ -2991,10 +3581,10 @@
       "english": {
         "question": "What restraint should a child passenger use?",
         "choices": [
-          "A properly installed child safety seat or belt appropriate for the child’s age and size",
-          "An adult’s arms",
           "A lap belt only",
-          "No restraint in the front seat"
+          "A properly installed child safety seat or belt appropriate for the child’s age and size",
+          "No restraint in the front seat",
+          "An adult’s arms"
         ],
         "explanation": "Child restraints must fit the child and be installed and used correctly."
       }
@@ -3022,10 +3612,10 @@
       "english": {
         "question": "Why should tire pressure and tread be checked regularly?",
         "choices": [
-          "They help maintain traction, steering, and braking performance",
           "Only to improve appearance",
+          "They have no safety effect",
           "To improve the sound system",
-          "They have no safety effect"
+          "They help maintain traction, steering, and braking performance"
         ],
         "explanation": "Tire condition directly affects vehicle control and stopping."
       }
@@ -3054,9 +3644,9 @@
         "question": "How should you normally brake in an emergency with ABS?",
         "choices": [
           "Press the brake firmly and continuously while steering as needed",
+          "Use only the parking brake",
           "Pump the brake rapidly",
-          "Release the brake and coast",
-          "Use only the parking brake"
+          "Release the brake and coast"
         ],
         "explanation": "ABS modulates braking automatically, so normally do not pump the pedal."
       }
@@ -3084,8 +3674,8 @@
         "question": "When should a vehicle horn primarily be used?",
         "choices": [
           "When needed to warn others and avoid danger",
-          "To express anger",
           "To hurry drivers at a red light",
+          "To express anger",
           "Continuously in residential areas"
         ],
         "explanation": "The horn is a safety warning device, not a way to express frustration."
@@ -3113,10 +3703,10 @@
       "english": {
         "question": "Which driving ability is commonly affected first by alcohol?",
         "choices": [
-          "Judgment and the ability to evaluate yourself",
+          "Recognizing vehicle colors",
           "Leg strength",
           "Hearing",
-          "Recognizing vehicle colors"
+          "Judgment and the ability to evaluate yourself"
         ],
         "explanation": "Alcohol can impair judgment before a drinker recognizes the impairment."
       }
@@ -3143,10 +3733,10 @@
       "english": {
         "question": "Which servings normally contain about the same amount of alcohol?",
         "choices": [
+          "All container sizes",
           "12 ounces of beer, 5 ounces of wine, and 1.5 ounces of liquor",
           "A cup of coffee and a beer",
-          "Two glasses of water and a wine",
-          "All container sizes"
+          "Two glasses of water and a wine"
         ],
         "explanation": "Standard servings of beer, wine, and liquor can contain similar amounts of alcohol."
       }
@@ -3174,10 +3764,10 @@
       "english": {
         "question": "Which factors can affect a person’s BAC?",
         "choices": [
-          "Amount consumed, body weight, sex, food, and time",
           "Vehicle color",
           "Driver license number",
-          "Road width"
+          "Road width",
+          "Amount consumed, body weight, sex, food, and time"
         ],
         "explanation": "The same amount of alcohol can produce different BAC levels in different people."
       }
@@ -3204,10 +3794,10 @@
       "english": {
         "question": "What can happen when alcohol is combined with prescription, over-the-counter, or other drugs?",
         "choices": [
-          "The effects can be unpredictable and more dangerous",
           "The drugs always cancel the alcohol",
-          "You always become more alert",
-          "Driving is unaffected"
+          "Driving is unaffected",
+          "The effects can be unpredictable and more dangerous",
+          "You always become more alert"
         ],
         "explanation": "Combining drugs with alcohol can greatly increase drowsiness and impairment."
       }
@@ -3235,9 +3825,9 @@
         "question": "What should you do before driving after taking medicine?",
         "choices": [
           "Read warning labels and ask a doctor or pharmacist",
+          "Test yourself at highway speed",
           "Use coffee to cancel the medicine",
-          "Wear the seat belt less",
-          "Test yourself at highway speed"
+          "Wear the seat belt less"
         ],
         "explanation": "Legal medicines can also impair driving; check their warnings first."
       }
@@ -3296,10 +3886,10 @@
       "english": {
         "question": "For most drivers, a BAC from 0.05% through 0.07% can be evidence of what?",
         "choices": [
-          "Driving While Ability Impaired by alcohol (DWAI)",
-          "Automatic innocence",
           "A legal parking permit",
-          "Commercial license eligibility"
+          "Commercial license eligibility",
+          "Automatic innocence",
+          "Driving While Ability Impaired by alcohol (DWAI)"
         ],
         "explanation": "A driver can face an alcohol-impaired charge even below 0.08% BAC."
       }
@@ -3327,10 +3917,10 @@
       "english": {
         "question": "What can result from refusing a lawfully requested alcohol or drug chemical test?",
         "choices": [
-          "License revocation and civil penalties",
           "Automatic dismissal of charges",
+          "An inspection exemption",
           "Only a verbal warning",
-          "An inspection exemption"
+          "License revocation and civil penalties"
         ],
         "explanation": "Chemical-test refusal can trigger separate license and financial penalties."
       }
@@ -3358,10 +3948,10 @@
       "english": {
         "question": "What does implied consent mean for a driver in New York?",
         "choices": [
-          "You consent to a chemical test for alcohol or drugs when legally required",
           "Anyone may drive your vehicle",
           "You waive seat-belt use",
-          "Police may search your home"
+          "Police may search your home",
+          "You consent to a chemical test for alcohol or drugs when legally required"
         ],
         "explanation": "Driving privileges carry consent to legally required chemical testing."
       }
@@ -3388,10 +3978,10 @@
       "english": {
         "question": "Is possessing an open alcoholic beverage in a motor vehicle on a public highway normally legal?",
         "choices": [
-          "No, it is generally illegal",
           "Yes, if the driver does not drink",
-          "Yes, at night",
-          "Yes, when a window is open"
+          "Yes, when a window is open",
+          "No, it is generally illegal",
+          "Yes, at night"
         ],
         "explanation": "New York generally prohibits drivers and passengers from drinking or possessing open alcohol containers in a vehicle on a public highway."
       }
@@ -3418,8 +4008,8 @@
       "english": {
         "question": "When should a designated driver decide not to drink?",
         "choices": [
-          "Before drinking begins and remain sober for the entire event",
           "After the last drink",
+          "Before drinking begins and remain sober for the entire event",
           "After starting to drive",
           "When stopped by police"
         ],
@@ -3449,9 +4039,9 @@
         "question": "What must you do when railroad lights flash, bells sound, or a gate is lowering?",
         "choices": [
           "Stop and wait until all signals stop and the gate is fully raised",
+          "Follow the vehicle ahead",
           "Drive around the gate",
-          "Speed across",
-          "Follow the vehicle ahead"
+          "Speed across"
         ],
         "explanation": "Stop whenever active railroad warning devices indicate an approaching train."
       }
@@ -3478,10 +4068,10 @@
       "english": {
         "question": "May you drive around a lowered railroad gate when no train is visible?",
         "choices": [
-          "Never",
           "Only in daylight",
           "Only in a small vehicle",
-          "After honking"
+          "After honking",
+          "Never"
         ],
         "explanation": "Never drive around a lowered gate; a train may be closer and faster than it appears."
       }
@@ -3510,9 +4100,9 @@
         "question": "What should you do first if your vehicle becomes stuck on railroad tracks?",
         "choices": [
           "Get everyone out and away from the tracks, then call for help",
-          "Remain inside and wait",
+          "Stand on the track while calling",
           "Try to block the train",
-          "Stand on the track while calling"
+          "Remain inside and wait"
         ],
         "explanation": "Move people to safety first, then call 911 or the crossing emergency number."
       }
@@ -3539,10 +4129,10 @@
       "english": {
         "question": "How should you use an expressway acceleration lane?",
         "choices": [
-          "Build toward traffic speed, find a gap, and yield to expressway traffic",
-          "Stop at the end and wait",
           "Enter suddenly at low speed",
-          "Use the shoulder"
+          "Use the shoulder",
+          "Build toward traffic speed, find a gap, and yield to expressway traffic",
+          "Stop at the end and wait"
         ],
         "explanation": "Use the acceleration lane to match speed while yielding to traffic already on the expressway."
       }
@@ -3569,10 +4159,10 @@
       "english": {
         "question": "What is the correct way to leave an expressway?",
         "choices": [
-          "Signal early, enter the deceleration lane, then reduce speed",
-          "Brake sharply in the travel lane first",
+          "Cross a solid line to exit",
           "Back up after missing the exit",
-          "Cross a solid line to exit"
+          "Brake sharply in the travel lane first",
+          "Signal early, enter the deceleration lane, then reduce speed"
         ],
         "explanation": "Do not slow suddenly in the expressway travel lane; use the exit lane."
       }
@@ -3599,8 +4189,8 @@
       "english": {
         "question": "Why is “overdriving your headlights” dangerous at night?",
         "choices": [
-          "You may not be able to stop after seeing a hazard",
           "It immediately doubles fuel use",
+          "You may not be able to stop after seeing a hazard",
           "It affects only vehicles behind",
           "It automatically turns on high beams"
         ],
@@ -3629,10 +4219,10 @@
       "english": {
         "question": "What should you do when oncoming high beams cause glare?",
         "choices": [
-          "Look toward the right edge of the road and slow down",
+          "Move toward the center line",
           "Stare at the headlights",
           "Turn on the interior light",
-          "Move toward the center line"
+          "Look toward the right edge of the road and slow down"
         ],
         "explanation": "Avoid looking directly at the glare and use the right edge as a guide."
       }
@@ -3660,10 +4250,10 @@
       "english": {
         "question": "Which headlights should you use in fog?",
         "choices": [
-          "Low beams",
           "High beams",
-          "Parking lights only",
-          "No lights"
+          "Low beams",
+          "No lights",
+          "Parking lights only"
         ],
         "explanation": "High beams reflect from fog and increase glare; use low beams."
       }
@@ -3722,10 +4312,10 @@
       "english": {
         "question": "What should you do if a tire blows out at highway speed?",
         "choices": [
-          "Hold the wheel firmly, release the accelerator, and slow gradually",
           "Brake hard immediately",
           "Steer sharply onto the shoulder",
-          "Accelerate"
+          "Accelerate",
+          "Hold the wheel firmly, release the accelerator, and slow gradually"
         ],
         "explanation": "Avoid hard braking or sudden steering; stabilize and slow before leaving the roadway."
       }
@@ -3753,10 +4343,10 @@
       "english": {
         "question": "What can you try if conventional brakes suddenly fail?",
         "choices": [
-          "Pump the brake pedal, shift to a lower gear, and carefully apply the parking brake",
-          "Turn off the ignition and lock the steering",
           "Accelerate toward a hill",
-          "Jump from the vehicle"
+          "Jump from the vehicle",
+          "Turn off the ignition and lock the steering",
+          "Pump the brake pedal, shift to a lower gear, and carefully apply the parking brake"
         ],
         "explanation": "Pump the brakes, downshift, and apply the parking brake gradually to reduce speed."
       }
@@ -3784,8 +4374,8 @@
         "question": "Must drivers still consider pedestrian right-of-way at an intersection without painted crosswalk lines?",
         "choices": [
           "Yes, an unmarked crosswalk may exist at the intersection",
-          "No",
           "Only near a school",
+          "No",
           "Only at night"
         ],
         "explanation": "Many intersections have legal crosswalks even when no lines are painted."
@@ -3813,10 +4403,10 @@
       "english": {
         "question": "What status do bicyclists normally have on the roadway?",
         "choices": [
-          "Many of the same rights and responsibilities as motor-vehicle drivers",
-          "They must always yield to every car",
           "They may ride only on sidewalks",
-          "Traffic signals do not apply to them"
+          "They must always yield to every car",
+          "Traffic signals do not apply to them",
+          "Many of the same rights and responsibilities as motor-vehicle drivers"
         ],
         "explanation": "Bicyclists are lawful road users who must follow traffic rules and be treated with care."
       }
@@ -3844,9 +4434,9 @@
       "english": {
         "question": "What should you do before opening a door after parking along a street?",
         "choices": [
+          "Listen only for horns",
           "Check mirrors and blind spots for bicyclists and other traffic",
           "Open the door immediately",
-          "Listen only for horns",
           "Have a passenger open first"
         ],
         "explanation": "Checking before opening prevents a door collision with a passing bicyclist."
@@ -3874,10 +4464,10 @@
       "english": {
         "question": "How much of a traffic lane is a motorcyclist entitled to use?",
         "choices": [
-          "The full lane",
           "Only the right half",
+          "Only space beside a car",
           "Only the shoulder",
-          "Only space beside a car"
+          "The full lane"
         ],
         "explanation": "A motorcycle is entitled to a full lane; do not crowd it side-by-side."
       }
@@ -3904,9 +4494,9 @@
       "english": {
         "question": "Why should you allow extra following distance behind a motorcycle?",
         "choices": [
+          "Motorcycles have no brake lights",
           "It can slow quickly and is more affected by road hazards",
           "Motorcycles are always slower than cars",
-          "Motorcycles have no brake lights",
           "The rider must let you pass"
         ],
         "explanation": "Motorcycles are small, can slow quickly, and are more affected by road conditions."
@@ -3935,10 +4525,10 @@
       "english": {
         "question": "What are the “No-Zones” around a large truck?",
         "choices": [
-          "Large blind areas where the truck driver may not see you",
           "Truck-only parking spaces",
-          "Roads closed to trucks",
-          "Truck toll booths"
+          "Truck toll booths",
+          "Large blind areas where the truck driver may not see you",
+          "Roads closed to trucks"
         ],
         "explanation": "Large trucks have major blind spots in front, behind, and along both sides."
       }
@@ -3966,10 +4556,10 @@
       "english": {
         "question": "Why should you never squeeze along the right side of a truck making a right turn?",
         "choices": [
-          "The truck may swing left first and then use the right-side space for a wide turn",
+          "The truck must reverse",
           "Trucks cannot see red lights",
           "The right side is always a bus lane",
-          "The truck must reverse"
+          "The truck may swing left first and then use the right-side space for a wide turn"
         ],
         "explanation": "A wide-turning truck can close the space on its right and trap a smaller vehicle."
       }
@@ -3996,10 +4586,10 @@
       "english": {
         "question": "What does an orange triangular slow-moving vehicle emblem mean?",
         "choices": [
-          "The vehicle normally travels at 25 mph or less",
           "The vehicle carries hazardous material",
           "The vehicle may exceed the speed limit",
-          "The vehicle is being towed"
+          "The vehicle is being towed",
+          "The vehicle normally travels at 25 mph or less"
         ],
         "explanation": "The emblem identifies vehicles, such as farm equipment, that normally travel at 25 mph or less."
       }
@@ -4028,8 +4618,8 @@
         "choices": [
           "Slow down, leave space, and avoid honking or frightening the horse",
           "Follow closely and honk",
-          "Pass at high speed",
-          "Flash high beams"
+          "Flash high beams",
+          "Pass at high speed"
         ],
         "explanation": "Horses can be startled by noise; pass slowly and quietly and follow the rider’s signals."
       }

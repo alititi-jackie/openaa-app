@@ -1,3 +1,4 @@
+import { DmvAuthGate, DMV_FREE_URLS } from "@/components/dmv/DmvGate";
 import { DmvPracticeClient } from "@/components/dmv/DmvPracticeClient";
 import { getDmvQuestionBank } from "@/features/dmv/questions";
 import { DmvStructuredData } from "@/features/dmv/structuredData";
@@ -17,7 +18,9 @@ export default async function DmvPracticePage() {
   return (
     <>
       <DmvStructuredData page="practice" />
-      <DmvPracticeClient questions={bank.questions} />
+      <DmvAuthGate freeHref={DMV_FREE_URLS.practice}>
+        <DmvPracticeClient questions={bank.questions} />
+      </DmvAuthGate>
     </>
   );
 }

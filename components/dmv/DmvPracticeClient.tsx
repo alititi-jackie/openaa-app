@@ -14,7 +14,9 @@ import { DmvQuestionCard } from "@/components/dmv/DmvQuestionCard";
 import { DmvStatCard } from "@/components/dmv/DmvStatCard";
 import { dmvSeoContent } from "@/components/dmv/dmvSeoContent";
 import { ChannelHero } from "@/components/posts/ChannelHero";
-import { addWrongQuestion, removeWrongQuestion, savePracticeProgress, savePracticeResult, shuffleQuestions } from "@/components/dmv/dmvStorage";
+import { DmvLanguageToggle } from "@/components/dmv/DmvLanguage";
+import { useDmvStudy } from "@/components/dmv/DmvStudy";
+import { savePracticeResult, shuffleQuestions } from "@/components/dmv/dmvStorage";
 import { getDmvCategoryLabel } from "@/components/dmv/dmvCategoryLabels";
 import type { DmvQuestion } from "@/features/dmv/types";
 
@@ -33,11 +35,12 @@ const practiceFaq = [
   },
   {
     question: "答错的题会自动加入错题本吗？",
-    answer: "会。答错的题会保存在本机浏览器的错题本里，之后可以到错题练习页面集中复盘。",
+    answer: "会。答错的题会加入错题本，登录状态下会同步到你的 OpenAA 账号，换设备也能接着复盘；错题连续答对 2 次后自动移出。",
   },
 ];
 
 export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
+  const { recordAnswer, syncPracticeProgress } = useDmvStudy();
   const [mode, setMode] = useState<PracticeMode>("setup");
   const [orderMode, setOrderMode] = useState<OrderMode>("random");
   const [countOption, setCountOption] = useState<CountOption>("20");
@@ -76,13 +79,9 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
     const nextSelected = { ...selectedById, [currentQuestion.id]: optionIndex };
     setSelectedById(nextSelected);
 
-    if (optionIndex === currentQuestion.correctAnswerIndex) {
-      removeWrongQuestion(currentQuestion.id);
-    } else {
-      addWrongQuestion(currentQuestion.id);
-    }
+    recordAnswer(currentQuestion.id, optionIndex === currentQuestion.correctAnswerIndex);
 
-    savePracticeProgress({
+    syncPracticeProgress({
       currentIndex,
       total: practiceQuestions.length,
       answered: Object.keys(nextSelected).length,
@@ -136,6 +135,11 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
     return (
       <div className="space-y-4">
         <DmvPracticeSetupHeader questionCount={questions.length} />
+
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs font-bold text-slate-500">题目语言</p>
+          <DmvLanguageToggle />
+        </div>
 
         <section className="grid gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:grid-cols-2">
           <label className="grid gap-1 text-sm font-bold text-slate-700">
@@ -253,6 +257,9 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
       </DmvProgressBar>
 
       <div className="space-y-4 px-4">
+        <div className="flex justify-end">
+          <DmvLanguageToggle />
+        </div>
         <DmvQuestionCard
           question={currentQuestion}
           index={currentIndex}

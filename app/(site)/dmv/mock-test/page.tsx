@@ -1,3 +1,4 @@
+import { DmvAuthGate, DMV_FREE_URLS } from "@/components/dmv/DmvGate";
 import { DmvMockTestClient } from "@/components/dmv/DmvMockTestClient";
 import { getDmvQuestionBank } from "@/features/dmv/questions";
 import { DmvStructuredData } from "@/features/dmv/structuredData";
@@ -17,7 +18,9 @@ export default async function DmvMockTestPage() {
   return (
     <>
       <DmvStructuredData page="mock-test" />
-      <DmvMockTestClient questions={bank.questions} />
+      <DmvAuthGate freeHref={DMV_FREE_URLS.mockTest}>
+        <DmvMockTestClient questions={bank.questions} />
+      </DmvAuthGate>
     </>
   );
 }

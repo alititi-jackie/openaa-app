@@ -1,16 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { HorizontalPillTabs } from "@/components/common/HorizontalPillTabs";
+import { ProfilePostConfirmDialog } from "@/components/posts/ProfilePostConfirmDialog";
 import { DmvFaqSection, DmvLearningDisclaimerCard, DmvSeoContentSection } from "@/components/dmv/DmvBottomSections";
+import { DmvLanguageToggle } from "@/components/dmv/DmvLanguage";
 import { DmvLoginPrompt } from "@/components/dmv/DmvLoginPrompt";
 import { DmvProgressBar } from "@/components/dmv/DmvProgressBar";
 import { dmvBackLinkClassName } from "@/components/dmv/DmvBackLink";
 import { DmvQuestionCard } from "@/components/dmv/DmvQuestionCard";
 import { DmvStatCard } from "@/components/dmv/DmvStatCard";
+import { useDmvStudy } from "@/components/dmv/DmvStudy";
 import { dmvSeoContent } from "@/components/dmv/dmvSeoContent";
-import { addWrongQuestion, readWrongQuestionIds, removeWrongQuestion, saveWrongQuestionIds } from "@/components/dmv/dmvStorage";
 import { getDmvCategoryLabel } from "@/components/dmv/dmvCategoryLabels";
 import { getDmvRoadSignQuestions, isRoadSignQuestion } from "@/features/dmv/questionPredicates";
 import type { DmvQuestion } from "@/features/dmv/types";
@@ -21,34 +23,27 @@ type WrongFilter = "all" | "signs";
 const wrongQuestionsFaq = [
   {
     question: "错题本里的题从哪里来？",
-    answer: "题库练习、随机练习、交通标志专项和模拟考试中答错的题，会加入本机浏览器的错题本。",
+    answer: "题库练习、随机练习、交通标志专项和模拟考试中答错的题，会自动加入错题本。",
   },
   {
-    question: "错题会上传到 OpenAA 吗？",
-    answer: "不会。错题记录保存在当前浏览器本地，换设备或清理浏览器数据后可能无法继续保留。",
+    question: "错题会同步到我的账号吗？",
+    answer: "会。本页是登录版，错题、收藏和练习进度都会同步到你的 OpenAA 账号，换手机、换电脑登录后接着复盘。",
   },
   {
     question: "答对错题后会自动移除吗？",
-    answer: "会。在错题练习中答对后，该题会从本机错题本移除。",
+    answer: "错题要连续答对 2 次才会移出错题本，避免只是碰巧答对；中途再答错会重新计数。",
   },
 ];
 
 export function DmvWrongQuestionsClient({ questions }: { questions: DmvQuestion[] }) {
+  const { wrongIds, states, recordAnswer, clearWrong } = useDmvStudy();
   const [phase, setPhase] = useState<WrongPhase>("list");
   const [filter, setFilter] = useState<WrongFilter>("all");
-  const [wrongIds, setWrongIds] = useState<string[]>([]);
   const [practiceQuestions, setPracticeQuestions] = useState<DmvQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedById, setSelectedById] = useState<Record<string, number>>({});
-  const [result, setResult] = useState({ total: 0, correct: 0, wrong: 0, remaining: 0 });
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setWrongIds(readWrongQuestionIds());
-    }, 0);
-
-    return () => window.clearTimeout(timer);
-  }, []);
+  const [result, setResult] = useState({ total: 0, correct: 0, wrong: 0 });
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
 
   const wrongQuestions = useMemo(() => {
     const idSet = new Set(wrongIds);
@@ -68,42 +63,27 @@ export function DmvWrongQuestionsClient({ questions }: { questions: DmvQuestion[
   );
   const wrongCount = answeredCount - correctCount;
 
-  function refreshWrongIds() {
-    const nextIds = readWrongQuestionIds();
-    setWrongIds(nextIds);
-    return nextIds;
-  }
-
   function startPractice() {
     if (filteredWrongQuestions.length === 0) return;
     setPracticeQuestions(filteredWrongQuestions);
     setCurrentIndex(0);
     setSelectedById({});
-    setResult({ total: 0, correct: 0, wrong: 0, remaining: wrongIds.length });
+    setResult({ total: 0, correct: 0, wrong: 0 });
     setPhase("practice");
   }
 
   function selectAnswer(optionIndex: number) {
     if (!currentQuestion || selectedById[currentQuestion.id] !== undefined) return;
-
     const nextSelected = { ...selectedById, [currentQuestion.id]: optionIndex };
     setSelectedById(nextSelected);
-
-    if (optionIndex === currentQuestion.correctAnswerIndex) {
-      removeWrongQuestion(currentQuestion.id);
-    } else {
-      addWrongQuestion(currentQuestion.id);
-    }
-    refreshWrongIds();
+    recordAnswer(currentQuestion.id, optionIndex === currentQuestion.correctAnswerIndex);
   }
 
   function finishPractice() {
-    const nextWrongIds = refreshWrongIds();
     setResult({
       total: practiceQuestions.length,
       correct: correctCount,
       wrong: wrongCount,
-      remaining: nextWrongIds.length,
     });
     setPhase("done");
   }
@@ -117,19 +97,16 @@ export function DmvWrongQuestionsClient({ questions }: { questions: DmvQuestion[
     setCurrentIndex((value) => Math.min(practiceQuestions.length - 1, value + 1));
   }
 
-  function clearWrongQuestions() {
-    const confirmed = window.confirm("确定清空错题本吗？清空后这些错题记录会从本机浏览器移除。");
-    if (!confirmed) return;
-    saveWrongQuestionIds([]);
-    setWrongIds([]);
+  function confirmClearWrongQuestions() {
+    setClearConfirmOpen(false);
+    clearWrong();
     setPracticeQuestions([]);
     setSelectedById({});
-    setResult({ total: 0, correct: 0, wrong: 0, remaining: 0 });
+    setResult({ total: 0, correct: 0, wrong: 0 });
     setPhase("list");
   }
 
   function backToList() {
-    refreshWrongIds();
     setPracticeQuestions([]);
     setSelectedById({});
     setCurrentIndex(0);
@@ -155,6 +132,10 @@ export function DmvWrongQuestionsClient({ questions }: { questions: DmvQuestion[
             <span>已答 {answeredCount} 题</span>
             <span>{filter === "signs" ? "交通标志错题" : "全部错题"}</span>
         </DmvProgressBar>
+
+        <div className="flex justify-end">
+          <DmvLanguageToggle />
+        </div>
 
         <DmvQuestionCard
           question={currentQuestion}
@@ -205,7 +186,7 @@ export function DmvWrongQuestionsClient({ questions }: { questions: DmvQuestion[
             <DmvStatCard label="答错" value={result.wrong} tone="red" />
             <DmvStatCard label="正确率" value={`${finalRate}%`} tone="blue" />
           </div>
-          <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm font-bold text-slate-600">当前剩余错题：{result.remaining} 道</p>
+          <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm font-bold text-slate-600">当前剩余错题：{wrongIds.length} 道（连续答对 2 次才会移出）</p>
         </section>
 
         <div className="grid gap-3 sm:grid-cols-2">
@@ -231,7 +212,10 @@ export function DmvWrongQuestionsClient({ questions }: { questions: DmvQuestion[
   return (
     <div className="space-y-4">
       <section className="rounded-2xl border border-red-100 bg-white p-4 shadow-sm">
-        <h2 className="text-xl font-black text-slate-950">错题本</h2>
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-xl font-black text-slate-950">错题本</h2>
+          <DmvLanguageToggle />
+        </div>
         <div className="mt-4 grid grid-cols-2 gap-3 text-center">
           <DmvStatCard label="错题总数" value={wrongQuestions.length} tone="red" />
           <DmvStatCard label="交通标志错题" value={signWrongCount} tone="amber" />
@@ -261,7 +245,7 @@ export function DmvWrongQuestionsClient({ questions }: { questions: DmvQuestion[
               >
                 开始错题练习
               </button>
-              <button type="button" onClick={clearWrongQuestions} className="min-h-12 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-black text-red-700">
+              <button type="button" onClick={() => setClearConfirmOpen(true)} className="min-h-12 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-black text-red-700">
                 清空错题本
               </button>
             </div>
@@ -270,7 +254,7 @@ export function DmvWrongQuestionsClient({ questions }: { questions: DmvQuestion[
           {filteredWrongQuestions.length > 0 ? (
             <section className="space-y-3">
               {filteredWrongQuestions.map((question, index) => (
-                <WrongQuestionPreview key={question.id} question={question} index={index} />
+                <WrongQuestionPreview key={question.id} question={question} index={index} streak={states[question.id]?.streak ?? 0} />
               ))}
             </section>
           ) : (
@@ -280,6 +264,16 @@ export function DmvWrongQuestionsClient({ questions }: { questions: DmvQuestion[
           )}
         </>
       )}
+
+      <ProfilePostConfirmDialog
+        open={clearConfirmOpen}
+        title="确定清空错题本吗？"
+        description="清空后这些错题会从错题本移除，账号里的记录也会同步清空；答题次数统计不受影响。"
+        confirmLabel="清空"
+        confirmTone="danger"
+        onCancel={() => setClearConfirmOpen(false)}
+        onConfirm={confirmClearWrongQuestions}
+      />
 
       <DmvFaqSection items={wrongQuestionsFaq} />
       <DmvLearningDisclaimerCard />
@@ -292,7 +286,7 @@ function EmptyWrongQuestions() {
   return (
     <section className="rounded-2xl border border-slate-100 bg-white p-6 text-center text-sm leading-6 text-slate-600 shadow-sm">
       <h2 className="text-lg font-black text-slate-950">还没有错题</h2>
-      <p className="mt-2">题库、练习模式或模拟考试中答错的题目，会保存在本机浏览器的错题本里。</p>
+      <p className="mt-2">题库、练习模式或模拟考试中答错的题目，会加入错题本并同步到你的账号。</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <Link href="/dmv/questions" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-black text-slate-700">
           去题库练习
@@ -308,7 +302,7 @@ function EmptyWrongQuestions() {
   );
 }
 
-function WrongQuestionPreview({ question, index }: { question: DmvQuestion; index: number }) {
+function WrongQuestionPreview({ question, index, streak }: { question: DmvQuestion; index: number; streak: number }) {
   const categoryLabel = getDmvCategoryLabel(question.category);
 
   return (
@@ -317,6 +311,7 @@ function WrongQuestionPreview({ question, index }: { question: DmvQuestion; inde
         <span className="rounded-full bg-red-50 px-2.5 py-1 text-red-700">错题 {index + 1}</span>
         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">{categoryLabel}</span>
         {isRoadSignQuestion(question) && categoryLabel !== "交通标志" ? <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700">标志题</span> : null}
+        {streak === 1 ? <span className="rounded-full bg-green-50 px-2.5 py-1 text-green-700">再答对 1 次移出</span> : null}
       </div>
       <p className="mt-3 text-sm font-black leading-6 text-slate-950">{question.questionText}</p>
       {question.imageUrl ? (
