@@ -411,7 +411,7 @@ export function Ledger({
         <PageShareButton
           path="/profile/ledger"
           title="OpenAA 生活收支账本"
-          text="登录后打开自己的生活账本"
+          text="记录开支、收入和汇款，可选择账号保存或免登录本地记账。"
         />
       </div>
       <div className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm [&_button:not([role])]:cursor-pointer [&_button]:rounded-xl [&_button]:border [&_button]:border-blue-100 [&_button]:px-3 [&_button]:py-2 [&_button]:text-sm [&_button]:font-semibold [&_button[aria-pressed=true]]:bg-blue-600 [&_button[aria-pressed=true]]:text-white [&_h2]:text-lg [&_h2]:font-bold">
