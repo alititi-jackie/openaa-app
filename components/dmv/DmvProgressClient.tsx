@@ -25,6 +25,7 @@ export function DmvProgressClient({ questions }: { questions: DmvQuestion[] }) {
   const [attemptsLoaded, setAttemptsLoaded] = useState(false);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const [clearFailed, setClearFailed] = useState(false);
   const [cleared, setCleared] = useState(false);
 
   useEffect(() => {
@@ -99,7 +100,12 @@ export function DmvProgressClient({ questions }: { questions: DmvQuestion[] }) {
 
   const handleClearAll = async () => {
     setClearing(true);
-    await clearAllData();
+    const ok = await clearAllData().catch(() => false);
+    setClearFailed(!ok);
+    if (!ok) {
+      setClearing(false);
+      return;
+    }
     setAttempts([]);
     setClearing(false);
     setConfirmClearOpen(false);
@@ -264,11 +270,11 @@ export function DmvProgressClient({ questions }: { questions: DmvQuestion[] }) {
       <ProfilePostConfirmDialog
         open={confirmClearOpen}
         title="清空学习数据？"
-        description="错题、收藏、答题统计、练习进度和模考记录都会被删除，本机和云端一起清，无法恢复。"
+        description={clearFailed ? "未能确认全部清空，部分数据可能已删除。请检查网络和登录状态后重试，已删除的数据无法恢复。" : "错题、收藏、答题统计、练习进度和模考记录都会被删除，本机和云端一起清，无法恢复。"}
         confirmLabel="清空"
         confirmTone="danger"
         pending={clearing}
-        onCancel={() => setConfirmClearOpen(false)}
+        onCancel={() => { setClearFailed(false); setConfirmClearOpen(false); }}
         onConfirm={handleClearAll}
       />
     </div>

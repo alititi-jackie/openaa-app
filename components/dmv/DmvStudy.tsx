@@ -45,7 +45,7 @@ type DmvStudyContextValue = {
   recordAnswer: (id: string, correct: boolean) => void;
   toggleFavorite: (id: string) => void;
   clearWrong: () => void;
-  clearAllData: () => Promise<void>;
+  clearAllData: () => Promise<boolean>;
   cloudPracticeSession: DmvPracticeSession | null;
   savePracticeSession: (session: DmvPracticeSession | null) => void;
   recordExamAttempt: (attempt: DmvExamAttemptInput) => void;
@@ -267,6 +267,7 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
   }, [scheduleFlush]);
 
   const clearAllData = useCallback(async () => {
+    if (authenticatedRef.current === null) return false;
     if (flushTimerRef.current) window.clearTimeout(flushTimerRef.current);
     if (sessionTimerRef.current) window.clearTimeout(sessionTimerRef.current);
     pendingSessionRef.current = undefined;
@@ -281,11 +282,13 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
       window.localStorage.removeItem(DMV_EXAM_RESULT_KEY);
     } catch {}
     if (authenticatedRef.current === true) {
-      await Promise.all([
-        fetch("/api/dmv/state", { method: "DELETE", credentials: "same-origin" }).catch(() => {}),
-        fetch("/api/dmv/attempts", { method: "DELETE", credentials: "same-origin" }).catch(() => {}),
-      ]);
+      const results = await Promise.allSettled(["state", "attempts"].map(async (endpoint) => {
+        const response = await fetch("/api/dmv/" + endpoint, { method: "DELETE", credentials: "same-origin" });
+        return response.ok && (await response.json()).ok === true;
+      }));
+      return results.every((result) => result.status === "fulfilled" && result.value);
     }
+    return true;
   }, []);
 
   // 练习会话快照：本机立即存，登录时防抖同步到账号（断点续练跨设备可用）。
