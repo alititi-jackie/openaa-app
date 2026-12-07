@@ -1,5 +1,7 @@
 "use client";
-import { useState } from "react";
+import { NavigationFilter } from "@/components/admin/NavigationFilter";
+import { emptyFilter, filtered, matches } from "@/features/navigation/adminFilter";
+import { useCallback, useState } from "react";
 import { AdminPermissionBadge } from "@/components/admin/AdminPermissionBadge";
 import { NavigationManager, Arrows, useList, btn, field, primary, initial } from "@/components/admin/NavigationManager";
 import { NavigationPublicSections } from "./NavigationPublicSections";
@@ -17,6 +19,11 @@ export function NavigationLinkAdminList({
   links: NavigationLink[];
   categories: NavigationCategory[];
 }) {
+  const [filter, setFilter] = useState(emptyFilter);
+  const [locks, setLocks] = useState<string[]>([]);
+  const onLock = useCallback((id: string, value: boolean) => {
+    setLocks(ids => value ? [...ids, id] : ids.filter(v => v !== id));
+  }, []);
   const [creating, create] = useState(false);
   const [expanded, expand] = useState<string[]>([]);
   const [limit, setLimit] = useState<string | null>(null);
@@ -28,10 +35,24 @@ export function NavigationLinkAdminList({
       next.map((c) => c.id!),
     ),
   );
+  const searching = filtered(filter);
+  const blocked = locked || !!locks.length || creating || !!limit;
+  const groups = list.map(c => {
+    const group = links.filter(l => l.categoryId === c.id || l.categorySlug === c.slug);
+    const count = filter.category && filter.category !== c.slug ? 0 :
+      group.filter(l => matches(filter, l.title, l.url, l.isActive, c.name)).length;
+    return { c, group, count };
+  });
   return (
     <div className="space-y-3">
+      <NavigationFilter categories={list} disabled={blocked} value={filter} change={setFilter}
+        count={groups.reduce((sum, g) => sum + g.count, 0)} />
+      {!searching && <button className={btn} disabled={blocked || !list.length}
+        onClick={() => expand(expanded.length === list.length ? [] : list.map(c => c.slug))}>
+        {expanded.length === list.length ? "全部收起" : "全部展开"}
+      </button>}
       {status}
-      <button className={primary} disabled={locked} onClick={() => create(!creating)}>
+      <button className={primary} disabled={locked || !!locks.length || !!limit || searching} onClick={() => create(!creating)}>
         {creating ? "取消新增" : "＋ 新增分类"}
       </button>
       {creating && (
@@ -69,9 +90,9 @@ export function NavigationLinkAdminList({
           </div>
         </form>
       )}
-      {list.map((c, i) => {
-        const group = links.filter((l) => l.categoryId === c.id || l.categorySlug === c.slug);
-        const open = expanded.includes(c.slug);
+      {groups.map(({ c, group, count }, i) => {
+        if (searching && !count) return null;
+        const open = searching || expanded.includes(c.slug);
         return (
           <section
             key={c.slug}
@@ -84,14 +105,15 @@ export function NavigationLinkAdminList({
               <button
                 className="text-left text-sm font-bold"
                 aria-expanded={open}
+                disabled={searching || blocked}
                 onClick={() => expand(open ? expanded.filter((s) => s !== c.slug) : [...expanded, c.slug])}
               >
-                {c.name} · {group.length} 个网站 <span className="text-blue-700">{open ? "收起" : "展开"}</span>
+                {c.name} · 共 {group.length} 条 {searching ? "· 匹配 " + count + " 条" : <span className="text-blue-700">{open ? "收起" : "展开"}</span>}
               </button>
               <div className="flex flex-wrap gap-1.5">
-                <Arrows index={i} count={list.length} disabled={busy || !c.id} move={(d) => move(i, d)} />
-                <button className={btn} disabled={locked || !c.id} onClick={() => setLimit(c.slug)}>
-                  显示数量 {c.displayLimit}
+                <Arrows index={i} count={list.length} disabled={busy || !c.id || searching || !!locks.length || creating || !!limit} move={(d) => move(i, d)} />
+                <button className={btn} disabled={blocked || !c.id} onClick={() => setLimit(c.slug)}>
+                  {c.isActive && c.displayLimit ? "默认显示上限 " + c.displayLimit + " 条" : "前台不显示"} · 设置
                 </button>
               </div>
             </div>
@@ -132,6 +154,10 @@ export function NavigationLinkAdminList({
               <div className="mt-3">
                 <NavigationManager
                   kind="public"
+                  filter={filter}
+                  categoryName={c.name}
+                  existing={links}
+                  onLock={onLock}
                   category={c.id}
                   categories={list}
                   rows={group.map((l) => ({
