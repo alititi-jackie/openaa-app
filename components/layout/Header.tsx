@@ -2,6 +2,7 @@
 
 import { toolForPath } from "@/lib/seo/toolShare";
 import { canonicalUrl } from "@/lib/seo/siteConfig";
+import { StatusToast, useStatusToast } from "@/components/common/StatusToast";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronDown, ChevronUp, MapPin, Search, Share2 } from "lucide-react";
@@ -21,6 +22,7 @@ export function Header({
 }) {
   const [quickLinksOpen, setQuickLinksOpen] = useState(false);
   const [sitesOpen, setSitesOpen] = useState(false);
+  const [toast, showToast] = useStatusToast();
   const ChevronIcon = quickLinksOpen ? ChevronUp : ChevronDown;
 
   async function shareApp() {
@@ -36,11 +38,20 @@ export function Header({
     };
 
     if (navigator.share) {
-      await navigator.share(shareData);
-      return;
+      const shared = await navigator
+        .share(shareData)
+        .then(() => true)
+        .catch(() => false);
+      if (shared) return;
     }
 
-    await navigator.clipboard?.writeText(shareData.url);
+    const copied = await navigator.clipboard
+      ?.writeText(shareData.url)
+      .then(() => true)
+      .catch(() => false);
+    showToast(
+      copied ? "链接已复制，可以发送给朋友" : "复制失败，请手动复制链接",
+    );
   }
 
   return (
@@ -105,6 +116,7 @@ export function Header({
           <CityQuickLinks links={quickLinks} onNavigate={() => setQuickLinksOpen(false)} />
         </div>
       ) : null}
+      <StatusToast toast={toast} />
     </header>
   );
 }
