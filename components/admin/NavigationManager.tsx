@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { NavigationFilter } from "./NavigationFilter";
+import { emptyFilter, matches, filtered, urlKey, type NavFilter } from "@/features/navigation/adminFilter";
 import { ArrowUp, ArrowDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { AdminConfirmDialog } from "./AdminConfirmDialog";
@@ -18,7 +20,7 @@ export const btn =
 export const field = "mt-1 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm font-normal";
 export const primary = btn + " !border-blue-100 !bg-blue-50 !text-blue-700";
 export const initial = { ok: true, message: "" };
-type Result = { ok: boolean; message: string };
+type Result = { ok: boolean; message: string; id?: string };
 type Item = Omit<Site, "mode"> & {
   mode: Site["mode"] | "auto";
   description?: string | null;
@@ -61,6 +63,7 @@ export function useList<T extends { id: string | null }>(rows: T[], persist: (ne
   const router = useRouter();
   const [draft, setDraft] = useState<T[] | null>(null);
   const [highlight, mark] = useState<string | null>(null);
+  const [operation, setOperation] = useState("");
   const [busy, start] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -70,12 +73,20 @@ export function useList<T extends { id: string | null }>(rows: T[], persist: (ne
   }, []);
   const [toast, notify] = useStatusToast();
   const list = draft ?? rows;
-  function run(fn: () => Promise<Result>, done?: () => void) {
+  function run(fn: () => Promise<Result>, done?: () => void, action = "正在保存…") {
+    setOperation(action);
     start(async () => {
       try {
         const result = await fn();
         notify(result.message);
-        if (result.ok) done?.();
+        if (result.ok) {
+          done?.();
+          if (result.id) {
+            if (highlightTimer.current) clearTimeout(highlightTimer.current);
+            mark(result.id);
+            highlightTimer.current = setTimeout(() => mark(null), 2200);
+          }
+        }
       } catch {
         notify("保存结果未确认，请刷新检查。");
       } finally {
@@ -98,7 +109,7 @@ export function useList<T extends { id: string | null }>(rows: T[], persist: (ne
       highlightTimer.current = setTimeout(() => mark(null), 1100);
     }, 260);
   }
-  return { list, move, busy, locked: busy || !!draft, highlight, run, status: <StatusToast toast={toast} /> };
+  return { list, move, busy, locked: busy || !!draft, highlight, run, status: <><StatusToast toast={toast} />{(draft || busy) && <p role="status" className="text-sm font-bold text-blue-700">{draft ? "正在保存排序…" : operation}</p>}</> };
 }
 function suggest(value: string) {
   try {
@@ -111,6 +122,7 @@ function suggest(value: string) {
   }
 }
 function Editor({
+  existing,
   item,
   categories,
   kind,
@@ -118,6 +130,7 @@ function Editor({
   cancel,
   busy,
 }: {
+  existing: { id: string; url: string }[];
   item: Item;
   categories: NavigationCategory[];
   kind: Kind;
@@ -137,6 +150,7 @@ function Editor({
         const f = new FormData(e.currentTarget);
         save({
           ...original,
+          enabled: f.has("enabled"),
           label: label.trim() || suggest(url),
           url: url.trim(),
           mode: f.get("mode") as Item["mode"],
@@ -198,9 +212,15 @@ function Editor({
           </label>
         </>
       )}
+      <label className="flex items-center gap-2 sm:col-span-2">
+        <input type="checkbox" name="enabled" defaultChecked={item.enabled} />在前台显示
+      </label>
+      {urlKey(url) && url.trim() && existing.some(s => s.id !== item.id && urlKey(s.url) === urlKey(url)) && (
+        <p role="status" className="text-amber-800 sm:col-span-2">已有相同网址，请核对。确认需要重复入口时可继续保存。</p>
+      )}
       <div className="flex gap-2 sm:col-span-2">
         <button disabled={busy} className={primary}>
-          保存
+          {busy ? "保存中…" : "保存"}
         </button>
         <button type="button" className={btn} disabled={busy} onClick={cancel}>
           取消
@@ -216,7 +236,12 @@ export function NavigationManager({
   category = null,
   categories = [],
   preview,
+  filter, categoryName, existing, onLock,
 }: {
+  filter?: NavFilter;
+  categoryName?: string;
+  existing?: { id: string; url: string }[];
+  onLock?: (id: string, value: boolean) => void;
   kind: Kind;
   rows: Item[];
   version?: string | null;
@@ -245,6 +270,15 @@ export function NavigationManager({
           next.map((r) => r.id),
         ),
   );
+  const [localFilter, setFilter] = useState(emptyFilter);
+  const active = filter ?? localFilter;
+  const blocked = editing !== null || locked || !!remove;
+  useEffect(() => {
+    if (!category || !onLock || !blocked) return;
+    onLock(category, true);
+    return () => onLock(category, false);
+  }, [blocked, category, onLock]);
+  const visible = list.filter(s => matches(active, s.label, s.url, s.enabled, categoryName));
   const enabled = list.filter((v) => v.enabled);
   function change(v: Item, action: "save" | "toggle" | "delete") {
     run(
@@ -253,7 +287,7 @@ export function NavigationManager({
           const item = { ...v, id: v.id || crypto.randomUUID(), url: v.url.includes("://") ? v.url : "https://" + v.url };
           if (action === "delete") return sites(list.filter((s) => s.id !== v.id));
           if (!validUrl(item.url)) return { ok: false, message: "请填写有效的 HTTPS 地址。" };
-          return sites(!v.id ? [item, ...list] : list.map((s) => (s.id === v.id ? item : s)));
+          return { ...await sites(!v.id ? [item, ...list] : list.map((s) => (s.id === v.id ? item : s))), id: item.id };
         }
         const f = new FormData();
         f.set("id", v.id);
@@ -278,11 +312,13 @@ export function NavigationManager({
         edit(null);
         ask(null);
       },
+      action === "delete" ? "正在删除…" : "正在保存…",
     );
     ask(null);
   }
   const editor = (item: Item) => (
     <Editor
+      existing={existing ?? rows}
       item={item}
       categories={categories}
       kind={kind}
@@ -294,6 +330,10 @@ export function NavigationManager({
   return (
     <div className="min-w-0 space-y-3">
       {status}
+      {!filter && <NavigationFilter value={active} change={setFilter} count={visible.length} disabled={blocked} />}
+      {editing !== null && <p role="status" className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900">
+        {editing ? "正在编辑「" + rows.find(s => s.id === editing)?.label + "」" : "正在新增网站"}，请先保存或取消。
+      </p>}
       <div className="flex gap-2">
         <button
           className={primary}
@@ -305,7 +345,7 @@ export function NavigationManager({
         >
           ＋ 新增网站
         </button>
-        <button className={btn} onClick={() => toggle(!show)}>
+        <button className={btn} type="button" onClick={() => toggle(!show)}>
           {show ? "收起预览" : "预览效果"}
         </button>
       </div>
@@ -335,9 +375,10 @@ export function NavigationManager({
       {editing === "" &&
         editor({ id: "", label: "", url: "", category, mode: kind === "public" ? "auto" : "new", enabled: true, order: 0 })}
       {!list.length && editing === null && <p className="text-sm text-slate-500">暂无网站</p>}
-      {list.map((s, i) => (
+      {visible.map((s, i) => (
         <article
           key={s.id}
+          ref={(node) => { if (node && highlight === s.id && !locked) node.scrollIntoView({ block: "nearest" }); }}
           className={
             "min-w-0 rounded-xl border p-3 transition-colors " +
             (highlight === s.id ? "border-blue-300 bg-blue-50" : "border-slate-200 bg-white")
@@ -363,7 +404,7 @@ export function NavigationManager({
                 </p>
               </div>
               <div className="flex shrink-0 flex-wrap gap-1.5">
-                <Arrows count={list.length} index={i} disabled={busy || editing !== null} move={(d) => move(i, d)} />
+                <Arrows count={list.length} index={i} disabled={busy || editing !== null || filtered(active)} move={(d) => move(i, d)} />
                 <button
                   className={btn}
                   disabled={locked || editing !== null}

@@ -317,7 +317,7 @@ export async function upsertTopQuickLink(_state: AdminHomeActionState, formData:
     href: href.value,
     open_mode: openMode,
     ...(!id ? {sort_order:await getFirstTopQuickLinkSortOrder(context.supabase)} : {}),
-    ...(!id ? {is_active:true}:{}),
+    is_active: formData.get("is_active") === "on",
     icon: existing?.icon ?? null,
     ...(!id ? {city_id:cityId}:{}),
     updated_at: new Date().toISOString(),
