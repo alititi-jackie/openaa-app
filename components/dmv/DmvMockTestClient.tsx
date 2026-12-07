@@ -25,10 +25,9 @@ import { getDmvCategoryLabel } from "@/components/dmv/dmvCategoryLabels";
 import { getDmvRoadSignQuestions, isRoadSignQuestion } from "@/features/dmv/questionPredicates";
 import type { DmvQuestion } from "@/features/dmv/types";
 
-const examSize = 20;
+import { buildResult, examSize, passCorrectCount, passSignCorrectCount } from "@/features/dmv/examResult";
+
 const examSignCount = 4;
-const passCorrectCount = 14;
-const passSignCorrectCount = 2;
 
 const mockTestFaq = [
   {
@@ -67,18 +66,7 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
   const answeredCount = Object.keys(answers).length;
   const unansweredCount = Math.max(0, examQuestions.length - answeredCount);
   const result = useMemo(() => buildResult(examQuestions, answers), [answers, examQuestions]);
-  const categoryResults = useMemo(() => {
-    const byCategory = new Map<string, { total: number; correct: number }>();
-    for (const question of examQuestions) {
-      const entry = byCategory.get(question.category) ?? { total: 0, correct: 0 };
-      entry.total += 1;
-      if (answers[question.id] === question.correctAnswerIndex) entry.correct += 1;
-      byCategory.set(question.category, entry);
-    }
-    return [...byCategory.entries()]
-      .map(([category, value]) => ({ category, total: value.total, correct: value.correct }))
-      .sort((a, b) => b.total - a.total);
-  }, [answers, examQuestions]);
+  const answerSheet = useRef<HTMLDialogElement>(null);
 
   function startExam() {
     submittingRef.current = false;
@@ -201,6 +189,7 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
             <span>已答 {answeredCount} 题</span>
             <span>用时 {formatDuration(elapsedSeconds)}</span>
             <span>标志题 {currentSignCount} 道</span>
+            <button type="button" className="rounded-full bg-blue-50 px-3 py-1 font-bold text-blue-700" onClick={() => answerSheet.current?.showModal()}>答题卡</button>
         </DmvProgressBar>
 
         <div className="space-y-4 px-4">
@@ -236,9 +225,10 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
           )}
         </div>
 
-        <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+        <dialog ref={answerSheet} aria-label="答题卡" className="m-auto w-[92%] max-w-md rounded-2xl bg-white p-4 shadow-xl backdrop:bg-black/40">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-black text-slate-500">题目概览</p>
+            <p className="text-sm font-black text-slate-700">答题卡 · 蓝色已答，灰色未答</p>
+            <button type="button" className="p-2 font-bold" onClick={() => answerSheet.current?.close()}>关闭</button>
             <div className="flex gap-2">
               {unansweredCount > 0 ? (
                 <button
@@ -246,15 +236,14 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
                   onClick={() => {
                     const nextIndex = examQuestions.findIndex((question) => answers[question.id] === undefined);
                     if (nextIndex >= 0) setCurrentIndex(nextIndex);
+                    answerSheet.current?.close();
                   }}
                   className="min-h-8 rounded-full border border-amber-200 bg-amber-50 px-3 text-xs font-black text-amber-700"
                 >
                   下一未答题
                 </button>
               ) : null}
-              <button type="button" onClick={startExam} className="min-h-8 rounded-full border border-slate-200 bg-white px-3 text-xs font-black text-slate-600">
-                重新组卷
-              </button>
+
             </div>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -262,10 +251,12 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
               <button
                 key={question.id}
                 type="button"
-                onClick={() => setCurrentIndex(index)}
+                aria-current={index === currentIndex ? "step" : undefined}
+                aria-label={`第 ${index + 1} 题，${answers[question.id] === undefined ? "未答" : "已答"}`}
+                onClick={() => { setCurrentIndex(index); answerSheet.current?.close(); }}
                 className={`grid h-9 w-9 place-items-center rounded-full text-xs font-black ${
                   index === currentIndex
-                    ? "bg-blue-600 text-white"
+                    ? "ring-2 ring-blue-600 " + (answers[question.id] !== undefined ? "bg-blue-100 text-blue-700" : "bg-slate-100 text-slate-500")
                     : answers[question.id] !== undefined
                       ? "bg-blue-100 text-blue-700"
                       : "bg-slate-100 text-slate-500"
@@ -275,7 +266,7 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
               </button>
             ))}
           </div>
-        </section>
+        </dialog>
 
         {submitWarning ? <p className="rounded-xl border border-amber-100 bg-amber-50 p-3 text-sm font-bold text-amber-800">{submitWarning}</p> : null}
 
@@ -283,6 +274,7 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
           <Link href="/dmv" className={dmvBackLinkClassName}>
             退出考试
           </Link>
+          <button type="button" onClick={startExam} className={dmvBackLinkClassName}>重新组卷</button>
         </div>
         </div>
 
@@ -349,7 +341,7 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
       <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
         <h3 className="text-sm font-black text-slate-950">分类成绩</h3>
         <div className="mt-3 space-y-2">
-          {categoryResults.map((item) => (
+          {result.categoryResults.map((item) => (
             <div key={item.category} className="flex items-center justify-between gap-3 text-sm">
               <span className="font-bold text-slate-600">{getDmvCategoryLabel(item.category)}</span>
               <span className="font-black text-slate-950">
@@ -531,23 +523,6 @@ function buildExam(questions: DmvQuestion[]) {
   return shuffleQuestions([...signs, ...others]).slice(0, examSize);
 }
 
-function buildResult(questions: DmvQuestion[], answers: Record<string, number>) {
-  const correct = questions.filter((question) => answers[question.id] === question.correctAnswerIndex).length;
-  const signQuestions = getDmvRoadSignQuestions(questions);
-  const signCorrect = signQuestions.filter((question) => answers[question.id] === question.correctAnswerIndex).length;
-  const unanswered = questions.filter((question) => answers[question.id] === undefined).length;
-  const wrong = Math.max(0, questions.length - correct - unanswered);
-  return {
-    total: questions.length,
-    correct,
-    wrong,
-    unanswered,
-    correctRate: questions.length === 0 ? 0 : Math.round((correct / questions.length) * 100),
-    signTotal: signQuestions.length,
-    signCorrect,
-    passed: questions.length === examSize && correct >= passCorrectCount && signCorrect >= passSignCorrectCount,
-  };
-}
 
 function formatDuration(seconds: number) {
   const minutes = Math.floor(seconds / 60);
