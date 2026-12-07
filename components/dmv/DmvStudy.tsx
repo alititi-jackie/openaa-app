@@ -104,34 +104,48 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
   const authenticatedRef = useRef<boolean | null>(null);
   const dirtyRef = useRef<Set<string>>(new Set());
   const flushTimerRef = useRef<number | null>(null);
-  const sessionTimerRef = useRef<number | null>(null);
   const pendingSessionRef = useRef<DmvPracticeSession | null | undefined>(undefined);
 
+  const [sync, setSync] = useState<"idle" | "pending" | "saved" | "failed">("idle");
+  const [readFailed, setReadFailed] = useState(false);
+  const saving = useRef<Promise<void> | null>(null);
+  const generation = useRef(0);
   const flush = useCallback((useKeepalive = false) => {
-    if (authenticatedRef.current !== true) return;
-    const dirtyIds = [...dirtyRef.current];
-    if (dirtyIds.length === 0) return;
-    dirtyRef.current = new Set();
-    const current = statesRef.current;
-    const rows = dirtyIds.filter((id) => current[id]).map((id) => toCloudRow(id, current[id]));
-    if (rows.length === 0) return;
-    // 同步失败时把这批 id 放回待同步队列，下次答题/切页时自动重试，不静默丢数据。
-    const requeue = () => {
-      for (const id of dirtyIds) dirtyRef.current.add(id);
+    if (!authenticatedRef.current || saving.current) return;
+    if (!dirtyRef.current.size && pendingSessionRef.current === undefined) return;
+    const epoch = generation.current;
+    setSync("pending");
+    const drain = async () => {
+      while (epoch === generation.current && (dirtyRef.current.size || pendingSessionRef.current !== undefined)) {
+        // Match the API's per-request limit. Edits made in flight stay in the next batch.
+        const ids = [...dirtyRef.current].slice(0, 300);
+        const snapshot = pendingSessionRef.current;
+        pendingSessionRef.current = undefined;
+        for (const id of ids) dirtyRef.current.delete(id);
+        const current = statesRef.current;
+        const rows = ids.filter((id) => current[id]).map((id) => toCloudRow(id, current[id]));
+        try {
+          const response = await fetch("/api/dmv/state", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ states: rows, progress: snapshot === null ? {} : snapshot }),
+            keepalive: useKeepalive,
+          });
+          if (!response.ok || (await response.json()).ok !== true) throw new Error("sync");
+        } catch {
+          if (epoch !== generation.current) return;
+          for (const id of ids) dirtyRef.current.add(id);
+          if (pendingSessionRef.current === undefined) pendingSessionRef.current = snapshot;
+          setSync("failed");
+          return;
+        }
+      }
+      if (epoch === generation.current) setSync("saved");
     };
-    void fetch("/api/dmv/state", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ states: rows }),
-      keepalive: useKeepalive,
-    })
-      .then((response) => {
-        if (!response.ok) requeue();
-      })
-      .catch(requeue);
+    saving.current = drain().finally(() => { saving.current = null; });
   }, []);
 
   const scheduleFlush = useCallback(() => {
+    if (authenticatedRef.current) setSync("pending");
     if (flushTimerRef.current) window.clearTimeout(flushTimerRef.current);
     flushTimerRef.current = window.setTimeout(() => flush(), 1200);
   }, [flush]);
@@ -176,7 +190,7 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
         const cloudSession = normalizePracticeSession(data.progress);
         if (cloudSession) setCloudPracticeSession(cloudSession);
-        if (!Array.isArray(data.states)) return;
+        if (!stateResponse.ok || !Array.isArray(data.states)) throw new Error("read");
         const clearedAtMs = data.clearedAt ? Date.parse(data.clearedAt) || 0 : 0;
         const cloud: DmvQuestionStates = {};
         for (const row of data.states) {
@@ -207,7 +221,7 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
           for (const id of Object.keys(merged)) dirtyRef.current.add(id);
           flush();
         }
-      } catch {}
+      } catch { if (!cancelled) setReadFailed(true); }
     })();
 
     const onVisibility = () => {
@@ -269,7 +283,8 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
   const clearAllData = useCallback(async () => {
     if (authenticatedRef.current === null) return false;
     if (flushTimerRef.current) window.clearTimeout(flushTimerRef.current);
-    if (sessionTimerRef.current) window.clearTimeout(sessionTimerRef.current);
+    generation.current++;
+    setSync("idle");
     pendingSessionRef.current = undefined;
     setCloudPracticeSession(null);
     dirtyRef.current = new Set();
@@ -282,6 +297,7 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
       window.localStorage.removeItem(DMV_EXAM_RESULT_KEY);
     } catch {}
     if (authenticatedRef.current === true) {
+      await saving.current;
       const results = await Promise.allSettled(["state", "attempts"].map(async (endpoint) => {
         const response = await fetch("/api/dmv/" + endpoint, { method: "DELETE", credentials: "same-origin" });
         return response.ok && (await response.json()).ok === true;
@@ -301,19 +317,8 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
     setCloudPracticeSession(session);
     if (authenticatedRef.current !== true) return;
     pendingSessionRef.current = session;
-    if (sessionTimerRef.current) window.clearTimeout(sessionTimerRef.current);
-    sessionTimerRef.current = window.setTimeout(() => {
-      const pending = pendingSessionRef.current;
-      pendingSessionRef.current = undefined;
-      if (pending === undefined) return;
-      void fetch("/api/dmv/state", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ progress: pending ?? {} }),
-        keepalive: true,
-      }).catch(() => {});
-    }, 1200);
-  }, []);
+    scheduleFlush();
+  }, [scheduleFlush]);
 
   const recordExamAttempt = useCallback((attempt: DmvExamAttemptInput) => {
     if (authenticatedRef.current !== true) return;
@@ -344,7 +349,18 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
     };
   }, [states, ready, authenticated, recordAnswer, toggleFavorite, clearWrong, clearAllData, cloudPracticeSession, savePracticeSession, recordExamAttempt]);
 
-  return <DmvStudyContext.Provider value={value}>{children}</DmvStudyContext.Provider>;
+  return (
+    <DmvStudyContext.Provider value={value}>
+      {authenticated && (readFailed || sync !== "idle") && (
+        <div role="status" className="px-3 py-1 text-center text-xs text-slate-600">
+          {readFailed ? "未能读取账号记录，请检查网络后刷新。" : sync === "failed" ? (
+            <>学习进度未同步 <button type="button" className="p-2 font-bold text-blue-700" onClick={() => flush()}>重试</button></>
+          ) : sync === "pending" ? "正在同步学习进度…" : "学习进度已同步"}
+        </div>
+      )}
+      {children}
+    </DmvStudyContext.Provider>
+  );
 }
 
 export function useDmvStudy() {

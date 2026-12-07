@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { HorizontalPillTabs } from "@/components/common/HorizontalPillTabs";
 import { ProfilePostConfirmDialog } from "@/components/posts/ProfilePostConfirmDialog";
 import { DmvFaqSection, DmvLearningDisclaimerCard, DmvSeoContentSection } from "@/components/dmv/DmvBottomSections";
-import { DmvLanguageToggle } from "@/components/dmv/DmvLanguage";
+import { DmvLanguageToggle, useDmvLang } from "@/components/dmv/DmvLanguage";
 import { DmvLoginPrompt } from "@/components/dmv/DmvLoginPrompt";
 import { DmvProgressBar } from "@/components/dmv/DmvProgressBar";
 import { dmvBackLinkClassName } from "@/components/dmv/DmvBackLink";
@@ -38,6 +38,7 @@ const wrongQuestionsFaq = [
 export function DmvWrongQuestionsClient({ questions }: { questions: DmvQuestion[] }) {
   const { wrongIds, states, recordAnswer, clearWrong } = useDmvStudy();
   const [phase, setPhase] = useState<WrongPhase>("list");
+  const [expanded, setExpanded] = useState<string[]>([]);
   const [filter, setFilter] = useState<WrongFilter>("all");
   const [practiceQuestions, setPracticeQuestions] = useState<DmvQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -260,7 +261,7 @@ export function DmvWrongQuestionsClient({ questions }: { questions: DmvQuestion[
               ]}
               activeValue={filter}
               ariaLabel="错题筛选"
-              onChange={(value) => setFilter(value as WrongFilter)}
+              onChange={(value) => { setExpanded([]); setFilter(value as WrongFilter); }}
             />
             <div className="grid gap-3 sm:grid-cols-2">
               <button
@@ -279,8 +280,26 @@ export function DmvWrongQuestionsClient({ questions }: { questions: DmvQuestion[
 
           {filteredWrongQuestions.length > 0 ? (
             <section className="space-y-3">
+              <div className="flex items-center justify-between text-sm font-bold">
+                <span>复习错题 · {filteredWrongQuestions.length} 题</span>
+                <button type="button" className="min-h-10 text-blue-700"
+                  onClick={() => setExpanded(filteredWrongQuestions.every((q) => expanded.includes(q.id)) ? [] : filteredWrongQuestions.map((q) => q.id))}>
+                  {filteredWrongQuestions.every((q) => expanded.includes(q.id)) ? "全部收起" : "全部展开"}
+                </button>
+              </div>
               {filteredWrongQuestions.map((question, index) => (
-                <WrongQuestionPreview key={question.id} question={question} index={index} streak={states[question.id]?.streak ?? 0} />
+                <div key={question.id}>
+                  {expanded.includes(question.id) ? (
+                    <DmvQuestionCard question={question} index={index} categoryLabel={getDmvCategoryLabel(question.category)} revealAnswer disabled />
+                  ) : (
+                    <WrongQuestionPreview question={question} index={index} streak={states[question.id]?.streak ?? 0} />
+                  )}
+                  <button type="button" className="min-h-10 w-full text-sm font-bold text-blue-700"
+                    aria-expanded={expanded.includes(question.id)}
+                    onClick={() => setExpanded((ids) => ids.includes(question.id) ? ids.filter((id) => id !== question.id) : [...ids, question.id])}>
+                    {expanded.includes(question.id) ? "收起答案" : "查看答案与解析"}
+                  </button>
+                </div>
               ))}
             </section>
           ) : (
@@ -329,6 +348,7 @@ function EmptyWrongQuestions() {
 }
 
 function WrongQuestionPreview({ question, index, streak }: { question: DmvQuestion; index: number; streak: number }) {
+  const { mode } = useDmvLang();
   const categoryLabel = getDmvCategoryLabel(question.category);
 
   return (
@@ -339,7 +359,8 @@ function WrongQuestionPreview({ question, index, streak }: { question: DmvQuesti
         {isRoadSignQuestion(question) && categoryLabel !== "交通标志" ? <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700">标志题</span> : null}
         {streak === 1 ? <span className="rounded-full bg-green-50 px-2.5 py-1 text-green-700">再答对 1 次移出</span> : null}
       </div>
-      <p className="mt-3 text-sm font-black leading-6 text-slate-950">{question.questionText}</p>
+      <p className="mt-3 text-sm font-black leading-6 text-slate-950">{mode === "en" ? question.questionTextEn || question.questionText : question.questionText}</p>
+      {mode === "bi" && question.questionTextEn && <p className="mt-1 text-sm text-slate-600">{question.questionTextEn}</p>}
       {question.imageUrl ? (
         <div className="mt-3 flex justify-center rounded-xl bg-slate-50 p-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -209,7 +209,7 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
 
         {resumeCandidate ? (
           <section className="rounded-2xl border border-blue-100 bg-blue-50 p-4 shadow-sm">
-            <p className="text-sm font-black text-blue-950">上次练习还没做完</p>
+            <p className="text-sm font-black text-blue-950">上次练习 · {resumeCandidate.orderMode === "sequential" ? "顺序练习" : "随机练习"}</p>
             <p className="mt-1 text-xs leading-5 text-blue-800">
               共 {resumeCandidate.questionIds.length} 题，已答 {Object.keys(resumeCandidate.selectedById).length} 题，可以接着上次的进度继续。
             </p>
@@ -225,6 +225,7 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
         ) : null}
 
         <section className="grid gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:grid-cols-2">
+          <h2 className="font-black text-slate-900 sm:col-span-2">开始新的练习</h2>
           <label className="grid gap-1 text-sm font-bold text-slate-700">
             练习顺序
             <select

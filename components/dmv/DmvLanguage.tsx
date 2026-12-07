@@ -104,11 +104,13 @@ const LANG_OPTIONS: { value: DmvLangMode; label: string }[] = [
 export function DmvLanguageToggle({ className = "" }: { className?: string }) {
   const { mode, setMode } = useDmvLang();
   return (
-    <div className={`inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1 ${className}`} role="group" aria-label="题目语言">
+    <div className={`inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1 ${className}`} role="group" aria-label="题目语言" title="仅切换题目、选项和解析的语言">
       {LANG_OPTIONS.map((option) => (
         <button
           key={option.value}
           type="button"
+          aria-pressed={mode === option.value}
+          aria-label={`题目语言：${option.label}`}
           onClick={() => setMode(option.value)}
           className={`min-h-8 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-black transition ${
             mode === option.value ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-100"
