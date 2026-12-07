@@ -16,6 +16,7 @@ export type AdminHomeSectionRow = {
 };
 
 export type AdminTopQuickLinkRow = {
+  updated_at?: string;
   id: string;
   key: string;
   title: string;

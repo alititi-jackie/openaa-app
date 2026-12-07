@@ -128,7 +128,7 @@ function normalizeNavigationTab(value?: string): "public" | "top-links" | "sites
 async function SiteMenuSettings() {
   const menu = await readMenu().catch(()=>null);
   if (!menu) return <AdminAlert>站点配置暂时无法读取，请稍后重试。</AdminAlert>;
-  return <AdminCard title="OpenAA 站点导航" description="管理右上角四方格。使用 HTTPS 地址，排序数字越小越靠前。上下移动会重新编号，保存后生效。">
+  return <AdminCard title="OpenAA 站点导航" description="管理右上角四方格。使用 HTTPS 地址，新增网站排在最前，点击箭头自动保存。">
     <SiteMenuEditor {...menu} />
   </AdminCard>;
 }

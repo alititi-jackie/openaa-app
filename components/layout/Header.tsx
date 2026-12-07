@@ -41,6 +41,7 @@ export function Header({
       <div className={`${styles.row} relative flex h-14 items-center justify-between px-4`}>
         <button
           type="button"
+          disabled={!quickLinks.length}
           aria-expanded={quickLinksOpen}
           aria-controls="city-quick-links"
           onClick={() => {
@@ -51,7 +52,7 @@ export function Header({
         >
           <MapPin size={14} className="text-blue-600" aria-hidden="true" />
           <span>纽约</span>
-          <ChevronIcon size={15} className="text-blue-600" aria-hidden="true" />
+          {quickLinks.length > 0 && <ChevronIcon size={15} className="text-blue-600" aria-hidden="true" />}
         </button>
 
         <Link

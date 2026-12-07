@@ -316,18 +316,18 @@ export async function upsertTopQuickLink(_state: AdminHomeActionState, formData:
     title,
     href: href.value,
     open_mode: openMode,
-    sort_order: existing?.sort_order ?? (await getFirstTopQuickLinkSortOrder(context.supabase)),
-    is_active: existing?.is_active ?? true,
+    ...(!id ? {sort_order:await getFirstTopQuickLinkSortOrder(context.supabase)} : {}),
+    ...(!id ? {is_active:true}:{}),
     icon: existing?.icon ?? null,
-    city_id: cityId,
+    ...(!id ? {city_id:cityId}:{}),
     updated_at: new Date().toISOString(),
   };
 
   const result = id
-    ? await context.supabase.from("top_quick_links").update(payload).eq("id", id).select("id").single()
+    ? await context.supabase.from("top_quick_links").update(payload).eq("id", id).eq("updated_at",readText(formData,"updated_at")).select("id").single()
     : await context.supabase.from("top_quick_links").insert({ ...payload, key: slugKey(title) }).select("id").single();
 
-  if (result.error || !result.data) return fail("顶部快捷导航保存失败，请检查网址。");
+  if (result.error || !result.data) return fail("保存失败，请检查网址或刷新后重试。");
 
   if (!(await auditLog(context, id ? "update_top_quick_link" : "create_top_quick_link", "top_quick_links", result.data.id, payload))) {
     return auditFailure();
@@ -360,8 +360,8 @@ export async function setTopQuickLinkVisibility(_state: AdminHomeActionState, fo
   if (!id) return fail("缺少快捷导航 ID。");
 
   const payload = { is_active: isActive, updated_at: new Date().toISOString() };
-  const { error, data } = await context.supabase.from("top_quick_links").update(payload).eq("id", id).select("id").single();
-  if (error || !data) return fail("快捷导航显示状态更新失败。");
+  const { error, data } = await context.supabase.from("top_quick_links").update(payload).eq("id", id).eq("updated_at",readText(formData,"updated_at")).select("id").single();
+  if (error || !data) return fail("状态未保存，请刷新后重试。");
 
   if (!(await auditLog(context, isActive ? "enable_top_quick_link" : "disable_top_quick_link", "top_quick_links", id, payload))) return auditFailure();
   revalidateAdminHome();
@@ -375,52 +375,12 @@ export async function deleteTopQuickLink(_state: AdminHomeActionState, formData:
   const id = readText(formData, "id");
   if (!id) return fail("缺少快捷导航 ID。");
 
-  const { error, data } = await context.supabase.from("top_quick_links").delete().eq("id", id).select("id,title,href").single();
-  if (error || !data) return fail("快捷导航删除失败。");
+  const { error, data } = await context.supabase.from("top_quick_links").delete().eq("id", id).eq("updated_at",readText(formData,"updated_at")).select("id,title,href").single();
+  if (error || !data) return fail("删除失败，请刷新后重试。");
 
   if (!(await auditLog(context, "delete_top_quick_link", "top_quick_links", id, data))) return auditFailure();
   revalidateAdminHome();
   return ok("快捷导航已删除。");
-}
-
-export async function moveTopQuickLink(_state: AdminHomeActionState, formData: FormData): Promise<AdminHomeActionState> {
-  const context = await getAdminActionContext("manage_top_links");
-  if (!context.ok) return fail(context.message);
-
-  const id = readText(formData, "id");
-  const direction = readText(formData, "direction") === "down" ? "down" : "up";
-  if (!id) return fail("缺少快捷导航 ID。");
-
-  const { data, error } = await context.supabase
-    .from("top_quick_links")
-    .select("id,sort_order")
-    .order("sort_order", { ascending: true })
-    .order("title", { ascending: true });
-
-  if (error || !data) return fail("快捷导航排序读取失败。");
-
-  const currentIndex = data.findIndex((item) => item.id === id);
-  const targetIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
-  if (currentIndex < 0) return fail("快捷导航不存在。");
-  if (targetIndex < 0 || targetIndex >= data.length) return ok("快捷导航排序未变化。");
-
-  const reordered = [...data];
-  const current = reordered[currentIndex];
-  reordered[currentIndex] = reordered[targetIndex];
-  reordered[targetIndex] = current;
-
-  const updates = reordered.map((item, index) =>
-    context.supabase
-      .from("top_quick_links")
-      .update({ sort_order: (index + 1) * 10, updated_at: new Date().toISOString() })
-      .eq("id", item.id),
-  );
-  const results = await Promise.all(updates);
-  if (results.some((result) => result.error)) return fail("快捷导航排序保存失败。");
-
-  if (!(await auditLog(context, "move_top_quick_link", "top_quick_links", id, { direction }))) return auditFailure();
-  revalidateAdminHome();
-  return ok("快捷导航排序已更新。");
 }
 
 export async function upsertLatestTicker(_state: AdminHomeActionState, formData: FormData): Promise<AdminHomeActionState> {

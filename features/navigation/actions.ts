@@ -146,10 +146,13 @@ export async function upsertNavigationCategory(_state: NavigationActionState, fo
 
   const validation = validateNavigationCategoryForm(formData);
   if (!validation.ok) return fail(validation.message);
-  const { id, name, slug, description, icon, sortOrder, displayLimit, isActive } = validation.value;
+  const { id, name, slug, description, icon, displayLimit, isActive } = validation.value;
   const previous = id
     ? await context.supabase.from("navigation_categories").select("is_active,sort_order").eq("id", id).maybeSingle()
     : { data: null };
+  const first = id ? null : await context.supabase.from("navigation_categories").select("sort_order").order("sort_order").limit(1).maybeSingle();
+  if (first?.error || (id && !previous.data)) return fail("无法读取分类位置。");
+  const sortOrder = previous.data?.sort_order ?? (first?.data?.sort_order ?? 0) - 10;
   const payload = { name, slug, description, icon, sort_order: sortOrder, display_limit: displayLimit, is_active: isActive, updated_at: new Date().toISOString() };
   const result = id
     ? await context.supabase.from("navigation_categories").update(payload).eq("id", id).select("id").single()
@@ -186,49 +189,6 @@ export async function updateNavigationCategoryDisplayLimit(_state: NavigationAct
   return ok("前台显示数量已保存。", id);
 }
 
-export async function moveNavigationCategory(_state: NavigationActionState, formData: FormData): Promise<NavigationActionState> {
-  const context = await getAdminActionContext();
-  if (!context.ok) return fail(context.message);
-
-  const id = readText(formData, "id");
-  const direction = readText(formData, "direction");
-  if (!id) return fail("缺少导航分类 ID。");
-  if (direction !== "up" && direction !== "down") return fail("不支持的排序方向。");
-
-  const { data, error } = await context.supabase
-    .from("navigation_categories")
-    .select("id,sort_order,name")
-    .order("sort_order", { ascending: true })
-    .order("name", { ascending: true });
-
-  if (error) return fail("分类排序读取失败。");
-  const categories = data ?? [];
-  const currentIndex = categories.findIndex((category) => category.id === id);
-  const targetIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
-  if (currentIndex < 0 || targetIndex < 0 || targetIndex >= categories.length) return ok("分类顺序已是当前状态。", id);
-
-  const normalized = categories.map((category, index) => ({ id: category.id, sort_order: (index + 1) * 10 }));
-  const currentOrder = normalized[currentIndex].sort_order;
-  normalized[currentIndex].sort_order = normalized[targetIndex].sort_order;
-  normalized[targetIndex].sort_order = currentOrder;
-
-  for (const category of normalized) {
-    const { error: updateError } = await context.supabase
-      .from("navigation_categories")
-      .update({ sort_order: category.sort_order, updated_at: new Date().toISOString() })
-      .eq("id", category.id);
-
-    if (updateError) return fail("分类排序保存失败。");
-  }
-
-  if (!(await auditLog(context, "sort_navigation_categories", "navigation_categories", id, { direction, order: normalized }))) {
-    return fail("分类排序已保存，但审计日志写入失败。");
-  }
-
-  revalidateNavigation();
-  return ok("分类排序已更新。", id);
-}
-
 export async function upsertNavigationLink(_state: NavigationActionState, formData: FormData): Promise<NavigationActionState> {
   const context = await getAdminActionContext();
   if (!context.ok) return fail(context.message);
@@ -239,22 +199,27 @@ export async function upsertNavigationLink(_state: NavigationActionState, formDa
   const imageAssetId = value.imageUrl ? await upsertExternalImageAsset(context, value.imageUrl, value.id) : null;
   if (imageAssetId === false) return fail("导航图片保存失败，请确认地址为 https://img.openaa.com/。");
 
+  if (!value.categoryId) return fail("请指定分类。");
+  const old = value.id ? await context.supabase.from("navigation_links").select("category_id,updated_at").eq("id",value.id).is("deleted_at",null).single() : null;
+  if (value.id && !old?.data) return fail("链接不存在，请刷新。");
+  const first = old?.data?.category_id === value.categoryId ? null : await context.supabase.from("navigation_links").select("sort_order").eq("category_id",value.categoryId).is("deleted_at",null).order("sort_order").limit(1).maybeSingle();
+  if (first?.error) return fail("无法读取网站位置。");
   const payload = {
     category_id: value.categoryId,
     title: value.title,
     description: value.description,
     url: value.url,
-    icon: value.icon,
-    icon_image_asset_id: imageAssetId,
+    ...(!value.id || formData.has("icon") ? {icon:value.icon}:{}),
+    ...(!value.id || imageAssetId ? {icon_image_asset_id:imageAssetId}:{}),
     open_mode: value.openMode,
-    sort_order: value.sortOrder,
+    ...(first ? {sort_order:(first.data?.sort_order ?? 0)-10}:{}),
     is_active: value.isActive,
-    is_featured: value.isFeatured,
+    ...(!value.id ? {is_featured:value.isFeatured}:{}),
     updated_at: new Date().toISOString(),
   };
 
   const result = value.id
-    ? await context.supabase.from("navigation_links").update(payload).eq("id", value.id).select("id").single()
+    ? await context.supabase.from("navigation_links").update(payload).eq("id", value.id).eq("updated_at",readText(formData,"updated_at")).select("id").single()
     : await context.supabase.from("navigation_links").insert(payload).select("id").single();
 
   if (result.error || !result.data) return fail("导航链接保存失败。");
@@ -282,7 +247,7 @@ export async function toggleNavigationLinkFlag(_state: NavigationActionState, fo
   if (field !== "is_active" && field !== "is_featured") return fail("不支持的导航字段。");
 
   const payload = { [field]: value, updated_at: new Date().toISOString() };
-  const { error, data } = await context.supabase.from("navigation_links").update(payload).eq("id", id).select("id").single();
+  const { error, data } = await context.supabase.from("navigation_links").update(payload).eq("id", id).eq("updated_at",readText(formData,"updated_at")).select("id").single();
   if (error || !data) return fail("导航链接状态更新失败。");
 
   const action = field === "is_active" ? (value ? "enable_navigation_link" : "disable_navigation_link") : value ? "feature_navigation_link" : "unfeature_navigation_link";
@@ -300,7 +265,7 @@ export async function deleteNavigationLink(_state: NavigationActionState, formDa
   if (!id) return fail("缺少导航链接 ID。");
 
   const payload = { deleted_at: new Date().toISOString(), deleted_by: context.userId, is_active: false, updated_at: new Date().toISOString() };
-  const { error, data } = await context.supabase.from("navigation_links").update(payload).eq("id", id).select("id").single();
+  const { error, data } = await context.supabase.from("navigation_links").update(payload).eq("id", id).eq("updated_at",readText(formData,"updated_at")).select("id").single();
   if (error || !data) return fail("导航链接删除失败。");
 
   if (!(await auditLog(context, "soft_delete_navigation_link", "navigation_links", id, payload))) {

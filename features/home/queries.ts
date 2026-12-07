@@ -172,7 +172,7 @@ export async function getTopQuickLinks(client?: HomeSupabaseClient | null, city 
       .from("top_quick_links")
       .select("id,title,href,open_mode,icon,sort_order,is_active,city_id")
       .eq("is_active", true)
-      .order("sort_order", { ascending: true });
+      .order("sort_order", { ascending: true }).order("title").order("id");
 
     if (city.id) {
       query = query.or(`city_id.is.null,city_id.eq.${city.id}`);
@@ -189,7 +189,7 @@ export async function getTopQuickLinks(client?: HomeSupabaseClient | null, city 
       .map((row) => mapTopQuickLink({ ...(row as Record<string, unknown>), city_id: city.slug }))
       .filter((item): item is NonNullable<typeof item> => item !== null);
 
-    return links.length > 0 ? links : fallbackTopQuickLinks;
+    return links;
   } catch (error) {
     warnHomeConfig("top_quick_links", error);
     return fallbackTopQuickLinks;

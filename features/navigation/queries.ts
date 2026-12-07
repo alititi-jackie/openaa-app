@@ -69,14 +69,14 @@ export async function getNavigationCategories(includeInactive = false): Promise<
       .from("navigation_categories")
       .select("id,slug,name,description,icon,sort_order,display_limit,is_active")
       .order("sort_order", { ascending: true })
-      .order("name", { ascending: true });
+      .order("name", { ascending: true }).order("id");
 
     if (!includeInactive) query = query.eq("is_active", true).gt("display_limit", 0);
 
     const { data, error } = await query;
     if (error) return errorResult(fallback, error.message);
     const categories = ((data ?? []) as NavigationCategoryRecord[]).map(mapNavigationCategory);
-    return { state: "ready", data: categories.length > 0 ? categories : fallback };
+    return { state: "ready", data: categories };
   } catch (error) {
     return errorResult(fallback, error);
   }
@@ -96,7 +96,7 @@ export async function getPublicNavigationLinks(params: { categorySlug?: string; 
       .eq("navigation_categories.is_active", true)
       .gt("navigation_categories.display_limit", 0)
       .order("sort_order", { ascending: true })
-      .order("title", { ascending: true })
+      .order("title", { ascending: true }).order("id")
       .limit(params.limit ?? NAVIGATION_PUBLIC_LIMIT);
 
     if (params.categorySlug) query = query.eq("navigation_categories.slug", params.categorySlug);
@@ -256,7 +256,7 @@ async function readAdminCategories(supabase: SupabaseNavigationClient): Promise<
     .from("navigation_categories")
     .select("id,slug,name,description,icon,sort_order,display_limit,is_active")
     .order("sort_order", { ascending: true })
-    .order("name", { ascending: true });
+    .order("name", { ascending: true }).order("id");
 
   if (error) return errorResult([], error.message);
   return { state: "ready", data: ((data ?? []) as NavigationCategoryRecord[]).map(mapNavigationCategory) };
@@ -269,7 +269,7 @@ async function readAdminLinks(supabase: SupabaseServerClient, params: { category
     .select(navigationLinkSelect)
     .is("deleted_at", null)
     .order("sort_order", { ascending: true })
-    .order("updated_at", { ascending: false })
+    .order("title").order("id")
     .limit(ADMIN_NAVIGATION_LIMIT);
 
   if (params.categoryId) query = query.eq("category_id", params.categoryId);

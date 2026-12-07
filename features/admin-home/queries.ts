@@ -61,8 +61,8 @@ async function readHomeSections(supabase: SupabaseServerClient): Promise<AdminHo
 async function readTopLinks(supabase: SupabaseServerClient): Promise<AdminTopQuickLinkRow[]> {
   const { data, error } = await supabase
     .from("top_quick_links")
-    .select("id,key,title,href,open_mode,icon,sort_order,is_active,city_id")
-    .order("sort_order", { ascending: true });
+    .select("id,key,title,href,open_mode,icon,sort_order,is_active,city_id,updated_at")
+    .order("sort_order", { ascending: true }).order("title").order("id");
 
   if (error) return [];
   return (data ?? []) as AdminTopQuickLinkRow[];
