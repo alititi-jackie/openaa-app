@@ -1,3 +1,5 @@
+import { SiteMenuEditor } from "@/components/admin/SiteMenuEditor";
+import { readMenu } from "@/features/site-menu/queries";
 import { AdminAccessDenied } from "@/components/admin/AdminAccessDenied";
 import { AdminActionButton } from "@/components/admin/AdminActionButton";
 import { AdminActionGroup } from "@/components/admin/AdminActionGroup";
@@ -39,7 +41,7 @@ export default function AdminNavigationPage({ searchParams }: AdminNavigationPag
           return (
             <div className="space-y-4">
               <AdminTopActions />
-              <AdminPageHeader title="导航管理" description="管理公共导航和顶部快捷入口。" />
+              <AdminPageHeader title="导航管理" description="管理公共导航、顶部快捷入口和 OpenAA 站点导航。" />
               <AdminAccessDenied title="无权限" message="当前管理员没有导航管理模块权限。" permission="navigation" />
             </div>
           );
@@ -49,7 +51,7 @@ export default function AdminNavigationPage({ searchParams }: AdminNavigationPag
         const [data, topLinksData] = await Promise.all([getAdminNavigationData(), getAdminTopLinksData()]);
 
         const header = (
-          <AdminPageHeader title="导航管理" description="管理公共导航和顶部快捷入口。">
+          <AdminPageHeader title="导航管理" description="管理公共导航、顶部快捷入口和 OpenAA 站点导航。">
             <NavigationAdminPermissions permissions={data.permissions} />
             <AdminPermissionBadge allowed={topLinksData.permissions.manageTopLinks} label="manage_top_links" />
           </AdminPageHeader>
@@ -66,7 +68,7 @@ export default function AdminNavigationPage({ searchParams }: AdminNavigationPag
           );
         }
 
-        if (activeTab === "top-links" && !topLinksData.permissions.manageTopLinks) {
+        if (activeTab !== "public" && !topLinksData.permissions.manageTopLinks) {
           return (
             <div className="space-y-4">
               <AdminTopActions />
@@ -94,9 +96,9 @@ export default function AdminNavigationPage({ searchParams }: AdminNavigationPag
                 </AdminCard>
                 <NavigationLinkAdminList links={data.links} categories={data.categories} />
               </>
-            ) : (
+            ) : activeTab === "top-links" ? (
               <TopQuickLinksManagement topLinks={topLinksData.topLinks} />
-            )}
+            ) : <SiteMenuSettings />}
           </div>
         );
       }}
@@ -104,7 +106,7 @@ export default function AdminNavigationPage({ searchParams }: AdminNavigationPag
   );
 }
 
-function NavigationAdminTabs({ active }: { active: "public" | "top-links" }) {
+function NavigationAdminTabs({ active }: { active: "public" | "top-links" | "sites" }) {
   return (
     <HorizontalPillTabs
       activeValue={active}
@@ -112,11 +114,21 @@ function NavigationAdminTabs({ active }: { active: "public" | "top-links" }) {
       tabs={[
         { value: "public", label: "公共导航", href: "/admin/navigation?tab=public" },
         { value: "top-links", label: "顶部快捷导航", href: "/admin/navigation?tab=top-links" },
+        { value: "sites", label: "OpenAA 站点导航", href: "/admin/navigation?tab=sites" },
       ]}
     />
   );
 }
 
-function normalizeNavigationTab(value?: string): "public" | "top-links" {
+function normalizeNavigationTab(value?: string): "public" | "top-links" | "sites" {
+  if (value === "sites") return "sites";
   return value === "top-links" ? "top-links" : "public";
+}
+
+async function SiteMenuSettings() {
+  const menu = await readMenu().catch(()=>null);
+  if (!menu) return <AdminAlert>站点配置暂时无法读取，请稍后重试。</AdminAlert>;
+  return <AdminCard title="OpenAA 站点导航" description="管理右上角四方格。使用 HTTPS 地址，排序数字越小越靠前。上下移动会重新编号，保存后生效。">
+    <SiteMenuEditor {...menu} />
+  </AdminCard>;
 }

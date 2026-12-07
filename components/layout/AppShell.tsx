@@ -1,3 +1,4 @@
+import { publicMenu } from "@/features/site-menu/queries";
 import type { ReactNode } from "react";
 import { PostViewDisplayProvider } from "@/components/posts/PostViewDisplay";
 import { BottomNav } from "./BottomNav";
@@ -15,12 +16,12 @@ type AppShellProps = {
 };
 
 export async function AppShell({ children }: AppShellProps) {
-  const topQuickLinks = await getTopQuickLinks();
+  const [topQuickLinks,sites] = await Promise.all([getTopQuickLinks(), publicMenu()]);
 
   return (
     <div className="min-h-dvh bg-slate-200 text-slate-950">
       <MobileContainer>
-        <Header quickLinks={topQuickLinks} />
+        <Header sites={sites} quickLinks={topQuickLinks} />
         <main className="min-h-[calc(100dvh-8rem)] px-4 pb-28 pt-4"><PostViewDisplayProvider>{children}</PostViewDisplayProvider></main>
         <SafeAreaSpacer />
         <BottomNav />
