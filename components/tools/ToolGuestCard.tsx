@@ -40,8 +40,12 @@ const tools = {
 
 const button = "mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-xl px-4 text-sm font-bold";
 
-export function ToolGuestCard({ tool }: { tool: keyof typeof tools }) {
+export function ToolGuestCard({ tool, book }: { tool: keyof typeof tools; book?: string }) {
   const item = tools[tool];
+  const returnTo = tool === "ledger" && typeof book === "string" &&
+    ["income", "expense", "remittance", "summary"].includes(book)
+    ? item.path + "?book=" + book
+    : item.path;
   return (
     <div className="mx-auto max-w-xl space-y-3 pb-24">
       <div className="flex items-center justify-between">
@@ -54,7 +58,7 @@ export function ToolGuestCard({ tool }: { tool: keyof typeof tools }) {
         <section className="py-5">
           <h2 className="font-bold text-slate-950">{item.loginTitle}</h2>
           <p className="mt-1 text-sm leading-6 text-slate-600">{item.loginText}</p>
-          <Link href={`/login?returnTo=${encodeURIComponent(item.path)}`} className={`${button} bg-blue-600 text-white hover:bg-blue-700`}>
+          <Link href={`/login?returnTo=${encodeURIComponent(returnTo)}`} className={`${button} bg-blue-600 text-white hover:bg-blue-700`}>
             {item.loginLabel}
           </Link>
         </section>

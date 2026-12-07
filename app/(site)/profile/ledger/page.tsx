@@ -15,7 +15,8 @@ export const metadata = {
 
 export default async function LedgerPage({ searchParams }: { searchParams: Promise<{ book?: string }> }) {
   const user = await getCurrentUser();
-  if (!user) return <ToolGuestCard tool="ledger" />;
+  const { book } = await searchParams;
+  if (!user) return <ToolGuestCard tool="ledger" book={book} />;
   const preference = (await cookies()).get("ledger-mode-" + user.id)?.value;
   const fallback =
     preference === "income" ||
@@ -32,7 +33,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
   const initialMode = result?.data ?? fallback;
   return (
     <div className="mx-auto max-w-3xl space-y-3 pb-24">
-      <Ledger key={user.id} owner={user.id} initialMode={initialMode} requestedBook={(await searchParams).book} />
+      <Ledger key={user.id} owner={user.id} initialMode={initialMode} requestedBook={book} />
     </div>
   );
 }

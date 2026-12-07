@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { ArrowUp, ArrowDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { AdminConfirmDialog } from "./AdminConfirmDialog";
@@ -63,6 +63,11 @@ export function useList<T extends { id: string | null }>(rows: T[], persist: (ne
   const [highlight, mark] = useState<string | null>(null);
   const [busy, start] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+    if (highlightTimer.current) clearTimeout(highlightTimer.current);
+  }, []);
   const [toast, notify] = useStatusToast();
   const list = draft ?? rows;
   function run(fn: () => Promise<Result>, done?: () => void) {
@@ -70,15 +75,13 @@ export function useList<T extends { id: string | null }>(rows: T[], persist: (ne
       try {
         const result = await fn();
         notify(result.message);
-        if (result.ok) {
-          done?.();
-          router.refresh();
-        }
+        if (result.ok) done?.();
       } catch {
         notify("保存结果未确认，请刷新检查。");
-        router.refresh();
       } finally {
         setDraft(null);
+        // A rejected reorder can mean another administrator changed the list.
+        router.refresh();
       }
     });
   }
@@ -89,9 +92,10 @@ export function useList<T extends { id: string | null }>(rows: T[], persist: (ne
     setDraft(next);
     mark(list[i].id);
     if (timer.current) clearTimeout(timer.current);
+    if (highlightTimer.current) clearTimeout(highlightTimer.current);
     timer.current = setTimeout(() => {
       run(() => persist(next));
-      setTimeout(() => mark(null), 1100);
+      highlightTimer.current = setTimeout(() => mark(null), 1100);
     }, 260);
   }
   return { list, move, busy, locked: busy || !!draft, highlight, run, status: <StatusToast toast={toast} /> };

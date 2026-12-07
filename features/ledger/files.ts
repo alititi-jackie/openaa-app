@@ -1,4 +1,4 @@
-import { Workbook, type Cell } from "exceljs";
+import { Workbook, type Cell } from "@mui/x-internal-exceljs-fork";
 import {
   categories,
   totalColor,

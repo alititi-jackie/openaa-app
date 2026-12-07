@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 require.extensions[".ts"] = (module, path) => module._compile(ts.transpileModule(
   fs.readFileSync(path, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }
 ).outputText, path);
-const { Workbook } = require("exceljs");
+const { Workbook } = require("@mui/x-internal-exceljs-fork");
 const { backupFiles, parseFile } = require("../../features/ledger/files.ts");
 const { matchTemplateRows } = require("../../features/ledger/model.ts");
 async function main() {
