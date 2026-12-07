@@ -1,3 +1,5 @@
+import { toolButton } from "@/lib/seo/toolShare";
+import { buildToolMetadata } from "@/lib/seo/metadata";
 import { ToolGuestCard } from "@/components/tools/ToolGuestCard";
 import { BackButton } from "@/components/common/BackButton";
 import { detailActionButtonClass } from "@/components/common/detailActionStyles";
@@ -5,16 +7,10 @@ import { PageShareButton } from "@/components/common/PageShareButton";
 import { PublicStatusNotice } from "@/components/common/PublicStatusNotice";
 import { DirectoryManager } from "@/components/directory/DirectoryManager";
 import { getCurrentUserDirectoryItems } from "@/features/directory/queries";
-import { buildPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = buildPageMetadata({
-  title: "地址电话本",
-  description: "保存个人地址和电话，或免登录查询纽约常用地址。",
-  path: "/profile/directory",
-  noIndex: true,
-});
+export const metadata = buildToolMetadata("directory");
 
 export default async function ProfileDirectoryPage() {
   const result = await getCurrentUserDirectoryItems();
@@ -27,12 +23,7 @@ export default async function ProfileDirectoryPage() {
         <h1 className="sr-only">地址电话本</h1>
         <div className="flex items-center justify-between">
           <BackButton href="/profile" label="返回" className={detailActionButtonClass} />
-          <PageShareButton
-            path="/profile/directory"
-            title="OpenAA 地址电话本"
-            text="保存个人地址和电话，或免登录查询纽约常用地址。"
-            ariaLabel="分享 OpenAA 地址电话本"
-          />
+          <PageShareButton {...toolButton("directory")} />
         </div>
 
         {result.state === "error" ? (

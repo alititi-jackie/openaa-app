@@ -1,3 +1,4 @@
+import { toolShare } from "./toolShare";
 import type { Metadata } from "next";
 import { canonicalUrl, siteConfig } from "./siteConfig";
 
@@ -50,5 +51,21 @@ export function buildPageMetadata({
       description,
       images: ["/og-default.png"],
     },
+  };
+}
+
+export function buildToolMetadata(key: keyof typeof toolShare): Metadata {
+  const base = buildPageMetadata({ ...toolShare[key], noIndex: true });
+  const image = {
+    url: canonicalUrl("/icons/icon-512.png"),
+    width: 512,
+    height: 512,
+    type: "image/png",
+    alt: "OpenAA",
+  };
+  return {
+    ...base,
+    openGraph: { ...base.openGraph, images: [image] },
+    twitter: { card: "summary", title: toolShare[key].title, description: toolShare[key].description, images: [image.url] },
   };
 }

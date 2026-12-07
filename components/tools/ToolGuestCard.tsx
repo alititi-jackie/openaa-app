@@ -1,3 +1,4 @@
+import { toolShare, toolButton } from "@/lib/seo/toolShare";
 import Link from "next/link";
 import { BackButton } from "@/components/common/BackButton";
 import { PageShareButton } from "@/components/common/PageShareButton";
@@ -5,9 +6,7 @@ import { detailActionButtonClass } from "@/components/common/detailActionStyles"
 
 const tools = {
   ledger: {
-    title: "生活收支账本",
-    path: "/profile/ledger",
-    description: "记录日常开支、收入和汇款，随时查看收支情况。",
+    ...toolShare.ledger,
     loginTitle: "登录版",
     loginText: "账目保存在个人账号中，换手机或电脑后，登录同一账号就能继续记账。",
     loginLabel: "登录开始记账",
@@ -18,9 +17,7 @@ const tools = {
     notice: "两个版本的账目不会自动同步。",
   },
   directory: {
-    title: "我的地址电话本",
-    path: "/profile/directory",
-    description: "保存常用地址和电话号码，快速搜索、一键拨号或打开地图导航。",
+    ...toolShare.directory,
     loginTitle: "个人地址电话本",
     loginText: "登录后可添加和管理自己的地址和电话。资料仅自己可见，换设备也能查看。",
     loginLabel: "登录使用地址电话本",
@@ -30,9 +27,7 @@ const tools = {
     href: "https://tools.openaa.com/usa/nyc-attractions/",
   },
   navigation: {
-    title: "我的导航",
-    path: "/navigation/my",
-    description: "把常用网站集中在一起，随时快速打开。",
+    ...toolShare.navigation,
     loginTitle: "个人导航",
     loginText: "登录后可添加和整理自己的常用网站，换设备也能继续使用。",
     loginLabel: "登录设置我的导航",
@@ -51,7 +46,7 @@ export function ToolGuestCard({ tool }: { tool: keyof typeof tools }) {
     <div className="mx-auto max-w-xl space-y-3 pb-24">
       <div className="flex items-center justify-between">
         <BackButton fallbackHref="/profile" className={detailActionButtonClass} />
-        <PageShareButton path={item.path} title={`OpenAA ${item.title}`} text={item.description} ariaLabel={`分享${item.title}`} />
+        <PageShareButton {...toolButton(tool)} />
       </div>
       <article className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
         <h1 className="text-center text-2xl font-black text-slate-950">{item.title}</h1>

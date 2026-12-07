@@ -1,5 +1,7 @@
 "use client";
 
+import { toolForPath } from "@/lib/seo/toolShare";
+import { canonicalUrl } from "@/lib/seo/siteConfig";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronDown, ChevronUp, MapPin, Search, Share2 } from "lucide-react";
@@ -22,7 +24,12 @@ export function Header({
   const ChevronIcon = quickLinksOpen ? ChevronUp : ChevronDown;
 
   async function shareApp() {
-    const shareData = {
+    const tool = toolForPath(window.location.pathname);
+    const shareData = tool ? {
+      title: tool.title,
+      text: tool.description,
+      url: canonicalUrl(tool.path),
+    } : {
       title: "OpenAA",
       text: "OpenAA 纽约华人生活信息平台",
       url: window.location.origin,

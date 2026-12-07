@@ -1,4 +1,5 @@
 "use client";
+import { toolButton } from "@/lib/seo/toolShare";
 import { StatusToast, useStatusToast } from "@/components/common/StatusToast";
 import { PageShareButton } from "@/components/common/PageShareButton";
 import { detailActionButtonClass } from "@/components/common/detailActionStyles";
@@ -408,11 +409,7 @@ export function Ledger({
           label={page === "home" ? "我的" : "账本首页"}
           className={detailActionButtonClass}
         />
-        <PageShareButton
-          path="/profile/ledger"
-          title="OpenAA 生活收支账本"
-          text="记录开支、收入和汇款，可选择账号保存或免登录本地记账。"
-        />
+        <PageShareButton {...toolButton("ledger")} />
       </div>
       <div className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm [&_button:not([role])]:cursor-pointer [&_button]:rounded-xl [&_button]:border [&_button]:border-blue-100 [&_button]:px-3 [&_button]:py-2 [&_button]:text-sm [&_button]:font-semibold [&_button[aria-pressed=true]]:bg-blue-600 [&_button[aria-pressed=true]]:text-white [&_h2]:text-lg [&_h2]:font-bold">
         <h1 className="text-2xl font-bold">生活收支账本</h1>
