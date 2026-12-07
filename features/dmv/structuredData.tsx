@@ -71,7 +71,7 @@ const dmvPages: Record<DmvStructuredDataPage, DmvPageStructuredData> = {
       },
       {
         question: "答错的题会自动加入错题本吗？",
-        answer: "会。答错的题会保存在本机浏览器的错题本里，之后可以到错题练习页面集中复盘。",
+        answer: "会。答错的题会同步到你的 OpenAA 账号错题本里，换设备登录同一账号也能接着复盘。",
       },
     ],
   },
@@ -90,7 +90,7 @@ const dmvPages: Record<DmvStructuredDataPage, DmvPageStructuredData> = {
       },
       {
         question: "模拟考试结果会保存吗？",
-        answer: "考试结果会保存在本机浏览器中，用于本地复习参考；OpenAA 不代表 DMV 官方评分。",
+        answer: "会。登录后的考试结果会同步到你的 OpenAA 账号，用于复习参考；OpenAA 不代表 DMV 官方评分。",
       },
     ],
   },
@@ -105,7 +105,7 @@ const dmvPages: Record<DmvStructuredDataPage, DmvPageStructuredData> = {
       },
       {
         question: "交通标志专项会加入错题本吗？",
-        answer: "会。专项练习中答错的题会加入本机错题本，答对后会从错题本移除。",
+        answer: "会。专项练习中答错的题会同步到你的账号错题本，答对后会从错题本移除。",
       },
       {
         question: "这里的标志题和正式考试完全一样吗？",

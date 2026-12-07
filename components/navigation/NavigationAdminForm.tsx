@@ -90,6 +90,11 @@ export function NavigationLinkAdminList({
           </div>
         </form>
       )}
+      {searching && groups.every((g) => !g.count) && (
+        <p className="rounded-xl border border-slate-100 bg-white p-4 text-sm text-slate-500 shadow-sm">
+          未找到匹配的网站，请调整关键词或清除筛选。
+        </p>
+      )}
       {groups.map(({ c, group, count }, i) => {
         if (searching && !count) return null;
         const open = searching || expanded.includes(c.slug);

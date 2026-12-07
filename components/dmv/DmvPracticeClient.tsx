@@ -106,7 +106,8 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
     }
     setPracticeQuestions(restored);
     setSelectedById(restoredAnswers);
-    setCurrentIndex(Math.min(resumeCandidate.currentIndex, restored.length - 1));
+    const firstUnanswered = restored.findIndex((question) => restoredAnswers[question.id] === undefined);
+    setCurrentIndex(firstUnanswered >= 0 ? firstUnanswered : Math.min(resumeCandidate.currentIndex, restored.length - 1));
     setOrderMode(resumeCandidate.orderMode === "sequential" ? "sequential" : "random");
     setCountOption((["10", "20", "30", "50", "all"].includes(resumeCandidate.countOption) ? resumeCandidate.countOption : "20") as CountOption);
     setMode("practice");
@@ -146,6 +147,7 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
 
   function startPractice() {
     savePracticeSession(null);
+    setLocalSession(null);
     setResumeDismissed(true);
     const nextQuestions = buildPracticeQuestions();
     setPracticeQuestions(nextQuestions);
@@ -181,6 +183,7 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
     if (currentIndex >= practiceQuestions.length - 1) {
       savePracticeResult({ total: practiceQuestions.length, correct: correctCount });
       savePracticeSession(null);
+      setLocalSession(null);
       setFinishedAt(new Date());
       setMode("done");
       return;

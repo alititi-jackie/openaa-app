@@ -375,6 +375,9 @@ export function NavigationManager({
       {editing === "" &&
         editor({ id: "", label: "", url: "", category, mode: kind === "public" ? "auto" : "new", enabled: true, order: 0 })}
       {!list.length && editing === null && <p className="text-sm text-slate-500">暂无网站</p>}
+      {!filter && list.length > 0 && visible.length === 0 && editing === null && (
+        <p className="text-sm text-slate-500">未找到匹配的网站，请调整关键词或清除筛选。</p>
+      )}
       {visible.map((s, i) => (
         <article
           key={s.id}
