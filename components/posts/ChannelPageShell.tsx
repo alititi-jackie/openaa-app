@@ -80,6 +80,9 @@ export function ChannelPageShell({ config }: { config: ChannelPageConfig }) {
           Supabase 环境变量尚未配置，当前显示空列表；配置新 Supabase 后会读取公开发布内容。
         </PublicStatusNotice>
       ) : null}
+      {config.pagination && config.pagination.total > 0 && config.pagination.pageCount <= 1 ? (
+        <p className="text-sm text-slate-500">共 {config.pagination.total} 条</p>
+      ) : null}
       <PostList posts={config.posts} cardVariant={cardVariantForChannel(config.channelKey)} />
       {config.pagination ? <ChannelPagination filters={filters} pagination={config.pagination} path={config.path} /> : null}
       <ChannelSeoCard title={config.seoTitle}>{config.seoContent}</ChannelSeoCard>
