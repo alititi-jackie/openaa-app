@@ -84,7 +84,7 @@ export function AppInstallClient() {
   return (
     <div className="-mx-4 -mt-4 flex min-h-[calc(100dvh-8rem)] items-start justify-center bg-[#f4f7fb] px-4 py-9">
       <main className="w-full max-w-[720px] rounded-[26px] border border-blue-200/60 bg-gradient-to-br from-white to-blue-50 px-4 py-7 text-center shadow-[0_16px_40px_rgba(15,23,42,0.08)] sm:rounded-[30px] sm:px-5 sm:py-9">
-        <Image src="/openaa-logo.png" alt="OpenAA Logo" width={96} height={96} className="mx-auto mb-4 rounded-[26px] bg-white object-contain p-2.5 shadow-[0_12px_26px_rgba(37,99,235,0.18)]" />
+        <Image src="/openaa-logo.png" alt="OpenAA Logo" width={96} height={96} className="mx-auto mb-4 rounded-[26px] bg-white object-contain p-2.5 shadow-[0_12px_26px_rgba(26,115,232,0.18)]" />
 
         <h1 className="text-[30px] font-black leading-tight tracking-normal text-slate-950 sm:text-[42px]">OpenAA App 下载</h1>
         <p className="mx-auto mt-3 max-w-[560px] text-base leading-7 text-slate-600">把 OpenAA 添加到手机或电脑桌面，可快速进入纽约华人生活入口。</p>
@@ -94,7 +94,7 @@ export function AppInstallClient() {
             type="button"
             onClick={handleInstallClick}
             disabled={isStandalone}
-            className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-[18px] bg-blue-600 px-4 py-3 text-[17px] font-black text-white shadow-[0_12px_26px_rgba(37,99,235,0.25)] disabled:cursor-default disabled:bg-blue-600"
+            className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-[18px] bg-blue-600 px-4 py-3 text-[17px] font-black text-white shadow-[0_12px_26px_rgba(26,115,232,0.25)] disabled:cursor-default disabled:bg-blue-600"
           >
             {isStandalone ? "已添加 OpenAA" : "添加 OpenAA 到桌面"}
           </button>

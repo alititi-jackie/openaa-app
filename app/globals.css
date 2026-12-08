@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme {
+  /* 全系统一品牌蓝（2026-12-07 定）：blue-600 重映射为 Go 首页蓝 #1a73e8 */
+  --color-blue-600: #1a73e8;
+}
+
 :root {
   color-scheme: light;
   --background: #e2e8f0;

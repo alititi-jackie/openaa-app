@@ -89,7 +89,7 @@ const CARD_HEIGHT = 1350;
 const INK = "#0f172a";
 const SUB = "#64748b";
 const FAINT = "#94a3b8";
-const BLUE = "#2563eb";
+const BLUE = "#1a73e8";
 const LINE = "#e2e8f0";
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
 
