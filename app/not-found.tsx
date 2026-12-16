@@ -53,7 +53,6 @@ export default function NotFound() {
             </Link>
             <a
               href="https://go.openaa.com/"
-              target="_blank"
               rel="noopener"
               className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#dfe1e5] bg-white px-7 text-[15px] font-semibold text-[#1f2937] hover:border-[#94a3b8]"
             >

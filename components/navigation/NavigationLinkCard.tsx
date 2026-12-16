@@ -1,22 +1,11 @@
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import type { NavigationLink } from "@/features/navigation/types";
-import { OPENAA_INTERNAL_HOSTS } from "@/features/navigation/constants";
+import { isFamilyLink } from "@/lib/family-links";
 
 function isExternalTarget(url: string, openMode: NavigationLink["openMode"]) {
-  if (openMode === "same") return false;
-  if (openMode === "new") return !url.startsWith("/");
-  if (url.startsWith("/") || url.startsWith("#")) return false;
-
-  try {
-    const hostname = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
-    return !OPENAA_INTERNAL_HOSTS.some((host) => {
-      const normalized = host.toLowerCase().replace(/^www\./, "");
-      return hostname === normalized || hostname.endsWith(`.${normalized}`);
-    });
-  } catch {
-    return false;
-  }
+  if (openMode === "same" || isFamilyLink(url)) return false;
+  return true;
 }
 
 function safeNavigationHref(url: string) {

@@ -1,5 +1,6 @@
 'use client'
 
+import { externalTarget } from "@/lib/family-links";
 import { useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -39,7 +40,7 @@ function ExternalEntryButton({ entry }: { entry: Entry }) {
   return (
     <a
       href={entry.url}
-      target="_blank"
+      target={externalTarget(entry.url)}
       rel="noopener noreferrer"
       className="flex items-start gap-3 rounded-xl border border-zinc-100 bg-zinc-50 p-3 transition-colors active:bg-zinc-100"
     >
@@ -71,7 +72,7 @@ function StateCard({ stateData }: { stateData: StateData }) {
         {stateData.entries.length === 0 && stateData.fallbackUrl && (
           <a
             href={stateData.fallbackUrl}
-            target="_blank"
+            target={externalTarget(stateData.fallbackUrl)}
             rel="noopener noreferrer"
             className="flex items-center gap-2 rounded-xl border border-zinc-100 bg-zinc-50 px-3 py-2 text-sm text-blue-600"
           >
@@ -324,7 +325,7 @@ export default function TicketsClient() {
             resultStateData?.fallbackUrl && (
               <a
                 href={resultStateData.fallbackUrl}
-                target="_blank"
+                target={externalTarget(resultStateData.fallbackUrl)}
                 rel="noopener noreferrer"
                 className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-sm font-medium text-blue-600 mb-3"
               >
@@ -350,7 +351,7 @@ export default function TicketsClient() {
           {primaryEntry && (
             <a
               href={primaryEntry.url}
-              target="_blank"
+              target={externalTarget(primaryEntry.url)}
               rel="noopener noreferrer"
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white shadow-sm mb-3"
             >

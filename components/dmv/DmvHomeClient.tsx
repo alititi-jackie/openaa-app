@@ -1,5 +1,6 @@
 "use client";
 
+import { externalTarget } from "@/lib/family-links";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
@@ -448,7 +449,7 @@ export function DmvHomeClient({ questionCount, guides }: DmvHomeClientProps) {
         <h2 className="text-base font-black text-slate-950">官方入口</h2>
         <div className="mt-2 divide-y divide-slate-100">
           {officialLinks.map((item) => (
-            <a key={item.title} href={item.href} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-3 py-3">
+            <a key={item.title} href={item.href} target={externalTarget(item.href)} rel="noopener noreferrer" className="flex items-center justify-between gap-3 py-3">
               <span className="min-w-0">
                 <span className="block text-sm font-bold text-slate-950">{item.title}</span>
                 <span className="mt-1 block text-xs leading-5 text-slate-500">{item.desc}</span>
@@ -521,7 +522,7 @@ function ToolCard({ item }: { item: (typeof quickTools)[number] }) {
 
   if (item.external) {
     return (
-      <a href={item.href} target="_blank" rel="noopener noreferrer" className={className}>
+      <a href={item.href} target={externalTarget(item.href)} rel="noopener noreferrer" className={className}>
         {content}
       </a>
     );
@@ -615,7 +616,7 @@ function DmvLicenseProcessModal({ open, initialStep, onClose }: { open: boolean;
                         <div className="mt-2 flex flex-wrap gap-2">
                           {step.links.map((link) =>
                             link.external ? (
-                              <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center justify-center rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-slate-700">
+                              <a key={link.href} href={link.href} target={externalTarget(link.href)} rel="noopener noreferrer" className="inline-flex min-h-8 items-center justify-center rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-slate-700">
                                 {link.label}
                               </a>
                             ) : (

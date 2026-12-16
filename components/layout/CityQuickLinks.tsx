@@ -1,5 +1,6 @@
 "use client";
 
+import { externalTarget } from "@/lib/family-links";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -58,7 +59,7 @@ export function CityQuickLinks({ links, onNavigate }: CityQuickLinksProps) {
             <Link
               key={item.id}
               href={item.url}
-              target={item.open_mode === "new" ? "_blank" : undefined}
+              target={item.open_mode === "new" ? externalTarget(item.url) : undefined}
               rel={item.open_mode === "new" ? "noopener noreferrer" : undefined}
               onClick={onNavigate}
               className="inline-flex min-h-9 shrink-0 items-center rounded-full border border-blue-100 bg-blue-50 px-4 py-2 text-sm font-bold leading-none text-blue-700 transition-colors hover:bg-blue-100"

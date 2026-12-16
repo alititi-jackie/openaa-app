@@ -1,5 +1,6 @@
 "use client";
 
+import { externalTarget } from "@/lib/family-links";
 import { useActionState, useState } from "react";
 import { ExternalLink, Plus } from "lucide-react";
 import { deleteUserNavigationLink, moveUserNavigationLink, type NavigationActionState } from "@/features/navigation/actions";
@@ -104,7 +105,7 @@ function MyNavigationCard({
     return (
       <a
         href={link.url}
-        target="_blank"
+        target={externalTarget(link.url)}
         rel="noopener noreferrer"
         className="group block rounded-2xl border border-slate-100 bg-white p-2 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"
       >
@@ -115,7 +116,7 @@ function MyNavigationCard({
 
   return (
     <div className="rounded-2xl border border-slate-100 bg-white p-2 shadow-sm">
-      <a href={link.url} target="_blank" rel="noopener noreferrer" className="group pointer-events-none block">
+      <a href={link.url} target={externalTarget(link.url)} rel="noopener noreferrer" className="group pointer-events-none block">
         {content}
       </a>
       <div className="mt-2 grid grid-cols-2 gap-1.5">

@@ -1,5 +1,6 @@
 "use client";
 
+import { externalTarget } from "@/lib/family-links";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ImageOff } from "lucide-react";
@@ -68,25 +69,10 @@ function renderSlideContent(slide: HomeBannerItem, index: number, fallbackImageU
   }
 
   if (isExternalHref(href)) {
-    if (openMode === "same") {
-      return (
-        <button
-          type="button"
-          className="block w-full text-left"
-          aria-label={slide.title || "OpenAA banner"}
-          onClick={() => {
-            window.location.href = href;
-          }}
-        >
-          {image}
-        </button>
-      );
-    }
-
     return (
-      <button type="button" className="block w-full text-left" aria-label={slide.title || "OpenAA banner"} onClick={() => window.open(href, "_blank", "noopener,noreferrer")}>
+      <a href={href} target={openMode === "same" ? undefined : externalTarget(href)} rel="noopener noreferrer" className="block w-full text-left" aria-label={slide.title || "OpenAA banner"}>
         {image}
-      </button>
+      </a>
     );
   }
 
