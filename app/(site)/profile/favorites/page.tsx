@@ -1,3 +1,4 @@
+import { externalTarget } from "@/lib/family-links";
 import Link from "next/link";
 import { ArrowLeft, Bookmark } from "lucide-react";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -70,7 +71,7 @@ export default async function ProfileFavoritesPage({ searchParams }: ProfileFavo
                 ) : isExternalUrl(item.targetUrl) ? (
                   <a
                     href={item.targetUrl}
-                    target="_blank"
+                    target={externalTarget(item.targetUrl)}
                     rel="noopener noreferrer"
                     className="inline-flex min-h-9 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 px-3 text-xs font-black text-blue-700"
                   >

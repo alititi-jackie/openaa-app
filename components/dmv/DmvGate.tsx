@@ -1,5 +1,6 @@
 "use client";
 
+import { externalTarget } from "@/lib/family-links";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -40,7 +41,7 @@ export function DmvGateDialog({ open, freeHref, onClose }: DmvGateDialogProps) {
           </Link>
           <a
             href={freeHref}
-            target="_blank"
+            target={externalTarget(freeHref)}
             rel="noreferrer"
             className="grid min-h-11 place-items-center rounded-xl border border-slate-200 bg-white px-4 text-[15px] font-semibold text-slate-700 transition hover:bg-slate-50"
           >

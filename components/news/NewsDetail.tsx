@@ -1,3 +1,4 @@
+import { externalTarget } from "@/lib/family-links";
 import { NewsViewCount, NewsViewCounts } from "./NewsViewCounts";
 import Link from "next/link";
 import { DetailBackButton } from "@/components/common/DetailBackButton";
@@ -159,7 +160,7 @@ export function NewsDetail({ post, previousPost, nextPost, relatedPosts, initial
         {paragraphs.map((paragraph, index) => (
           <p key={`${post.id}-${index}`} className="break-words">
             {parseNewsBodyLinks(paragraph).map((part, partIndex) => part.href ? (
-              <a key={partIndex} href={part.href} target="_blank" rel="noopener noreferrer" className="break-all text-blue-700 underline underline-offset-2 hover:text-blue-900">
+              <a key={partIndex} href={part.href} target={externalTarget(part.href)} rel="noopener noreferrer" className="break-all text-blue-700 underline underline-offset-2 hover:text-blue-900">
                 {part.text}
               </a>
             ) : <span key={partIndex}>{part.text}</span>)}

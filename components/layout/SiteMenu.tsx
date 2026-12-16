@@ -1,4 +1,5 @@
 "use client";
+import { externalTarget } from "@/lib/family-links";
 import { useEffect, useRef } from "react";
 import { LayoutGrid } from "lucide-react";
 import { validUrl, type Site } from "@/features/site-menu/model";
@@ -16,7 +17,7 @@ export function SiteList({ sites, close }: { sites: Site[]; close?: () => void }
               key={site.id}
               href={site.url}
               aria-current={current ? "true" : undefined}
-              target={site.mode === "new" ? "_blank" : "_self"}
+              target={site.mode === "new" ? externalTarget(site.url) : "_self"}
               rel="noopener noreferrer"
               onClick={close}
             >

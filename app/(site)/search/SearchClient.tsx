@@ -1,5 +1,6 @@
 "use client";
 
+import { externalTarget } from "@/lib/family-links";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -323,7 +324,7 @@ function SearchResultLink({ item }: { item: SearchResultItem }) {
 
   if (item.external) {
     return (
-      <a href={item.href} target="_blank" rel="noopener noreferrer" className={className}>
+      <a href={item.href} target={externalTarget(item.href)} rel="noopener noreferrer" className={className}>
         {content}
       </a>
     );
