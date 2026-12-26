@@ -8,6 +8,7 @@ import { updateRecoveredPassword } from "@/features/auth/actions";
 import { authErrorMessage } from "@/lib/auth/errorMessages";
 import { MIN_PASSWORD_LENGTH, validatePasswordPolicy } from "@/lib/auth/password-policy";
 import { createSupabaseBrowserClient, isSupabaseBrowserConfigured } from "@/lib/supabase/client";
+import { PasswordInput } from "@/components/forms/PasswordInput";
 
 const resetExpiredMessage = "重置链接已失效，请重新发送重置邮件。";
 const resetSuccessMessage = "密码已重置，请重新登录。";
@@ -309,8 +310,8 @@ export function ResetPasswordForm() {
       <form className="space-y-4" onSubmit={handleSave}>
         <label className="block">
           <span className="text-sm font-bold text-slate-800">新密码</span>
-          <input
-            type="password"
+          <PasswordInput
+            autoComplete="new-password"
             minLength={MIN_PASSWORD_LENGTH}
             value={newPassword}
             onChange={(event) => {
@@ -325,8 +326,8 @@ export function ResetPasswordForm() {
         </label>
         <label className="block">
           <span className="text-sm font-bold text-slate-800">确认新密码</span>
-          <input
-            type="password"
+          <PasswordInput
+            autoComplete="new-password"
             minLength={MIN_PASSWORD_LENGTH}
             value={confirmPassword}
             onChange={(event) => {

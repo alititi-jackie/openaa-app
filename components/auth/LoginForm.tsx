@@ -10,6 +10,7 @@ import { safeReturnTo } from "@/lib/auth/redirects";
 import { appUrl } from "@/lib/seo/siteConfig";
 import { createSupabaseBrowserClient, isSupabaseBrowserConfigured } from "@/lib/supabase/client";
 import { AuthCard } from "./AuthCard";
+import { PasswordInput } from "@/components/forms/PasswordInput";
 
 function loginFallbackMessage(isConfigured: boolean) {
   return isConfigured ? "邮箱或密码不正确。" : "Supabase 环境变量尚未配置，暂时无法登录。";
@@ -269,8 +270,7 @@ export function LoginForm() {
         </label>
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-gray-700">密码</span>
-          <input
-            type="password"
+          <PasswordInput
             required
             placeholder="请输入密码"
             autoComplete="current-password"

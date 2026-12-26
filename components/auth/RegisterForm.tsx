@@ -10,6 +10,7 @@ import { accountCreatedConfirmationMessage } from "@/lib/auth/confirmationEmail"
 import { MIN_PASSWORD_LENGTH, validatePasswordPolicy } from "@/lib/auth/password-policy";
 import { featureFlags } from "@/lib/config/featureFlags";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
+import { PasswordInput } from "@/components/forms/PasswordInput";
 
 const accountAlreadyRegisteredMessage =
   "该邮箱可能已经注册过 OpenAA 账号。\n\n如果这是您的邮箱，请直接前往登录页面登录；如果忘记密码，可以使用“忘记密码”重新设置密码。\n\n如果您之前注册后还没有完成邮箱确认，请先检查邮箱中的确认邮件，并点击确认链接完成注册。";
@@ -161,8 +162,7 @@ export function RegisterForm({ authReturnTo = "/profile", initialAccepted = fals
         </label>
         <label className="block">
           <span className="text-sm font-bold text-slate-800">密码</span>
-          <input
-            type="password"
+          <PasswordInput
             required
             minLength={MIN_PASSWORD_LENGTH}
             autoComplete="new-password"
@@ -175,8 +175,7 @@ export function RegisterForm({ authReturnTo = "/profile", initialAccepted = fals
         </label>
         <label className="block">
           <span className="text-sm font-bold text-slate-800">确认密码</span>
-          <input
-            type="password"
+          <PasswordInput
             required
             minLength={MIN_PASSWORD_LENGTH}
             autoComplete="new-password"

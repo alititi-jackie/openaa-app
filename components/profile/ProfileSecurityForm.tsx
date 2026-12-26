@@ -6,6 +6,7 @@ import { KeyRound } from "lucide-react";
 import { changeCurrentPassword } from "@/features/auth/actions";
 import { MIN_PASSWORD_LENGTH, validatePasswordPolicy } from "@/lib/auth/password-policy";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { PasswordInput } from "@/components/forms/PasswordInput";
 
 type NoticeState = {
   type: "error" | "success";
@@ -112,8 +113,8 @@ export function ProfileSecurityForm({ email, hasPasswordLogin }: ProfileSecurity
           <div className="mt-4 space-y-4">
             <label className="block">
               <span className="text-sm font-bold text-slate-800">当前密码</span>
-              <input
-                type="password"
+              <PasswordInput
+                autoComplete="current-password"
                 value={currentPassword}
                 onChange={(event) => setCurrentPassword(event.target.value)}
                 placeholder="请输入当前密码"
@@ -123,8 +124,8 @@ export function ProfileSecurityForm({ email, hasPasswordLogin }: ProfileSecurity
             </label>
             <label className="block">
               <span className="text-sm font-bold text-slate-800">新密码</span>
-              <input
-                type="password"
+              <PasswordInput
+                autoComplete="new-password"
                 minLength={MIN_PASSWORD_LENGTH}
                 value={newPassword}
                 onChange={(event) => setNewPassword(event.target.value)}
@@ -135,8 +136,8 @@ export function ProfileSecurityForm({ email, hasPasswordLogin }: ProfileSecurity
             </label>
             <label className="block">
               <span className="text-sm font-bold text-slate-800">确认新密码</span>
-              <input
-                type="password"
+              <PasswordInput
+                autoComplete="new-password"
                 minLength={MIN_PASSWORD_LENGTH}
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
