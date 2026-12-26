@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { PageShell } from "@/components/layout/PageShell";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import about from "@/data/openaa-about.json";
+import family from "@/data/openaa-family.json";
 
 export const metadata = buildPageMetadata({
   title: "关于 OpenAA · 美国华人生活入口",
@@ -37,6 +39,10 @@ const services = [
   {
     title: "常用导航",
     body: "集中官方入口、华人导航、办事网站和高频工具，减少反复搜索和误入错误网站的时间。",
+  },
+  {
+    title: "账户与个人工具",
+    body: "登录后管理个人发布、收藏、最近浏览、通知，以及云端生活收支账本等账户功能。",
   },
   {
     title: "新手指南",
@@ -82,20 +88,9 @@ export default function AboutPage() {
     >
       <div className="space-y-4 pb-24">
         <section className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4 text-sm leading-7 text-slate-600 shadow-sm">
-          <p>
-            OpenAA 面向在美华人、新移民、留学生、上班族、商家和家庭用户，整合 DMV、招聘、房屋、二手、本地服务、新闻资讯和常用网站导航。
-          </p>
-          <p>
-            我们希望用户在需要查找美国生活信息、官方入口、本地服务或社区资源时，不必在多个平台之间反复切换，而是能更快找到可靠、清楚、适合手机阅读的中文入口。
-          </p>
-          <p>OpenAA 不只是网址导航，也是一款手机上随时能打开的中文生活工具。</p>
-        </section>
-
-        <section className="space-y-2 rounded-2xl border border-slate-100 bg-white p-4 text-sm leading-7 text-slate-600 shadow-sm">
-          <h2 className="text-base font-black text-slate-950">我们的使命</h2>
-          <p>
-            让在美华人能够快速、便捷地找到所需的生活信息、官方入口和本地服务。无论是刚到美国的新手，还是已经在美国生活多年的用户，OpenAA 都希望成为一个简单、清楚、好用的中文生活工具。
-          </p>
+          <p className="font-bold text-slate-950">{about.zh.tagline}</p>
+          <p><Link href="/" className="font-bold text-blue-700">{about.zh.mainLabel}</Link> {about.zh.intro}</p>
+          {about.zh.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
         </section>
 
         <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
@@ -134,11 +129,15 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="space-y-2 rounded-2xl border border-slate-100 bg-white p-4 text-sm leading-7 text-slate-600 shadow-sm">
-          <h2 className="text-base font-black text-slate-950">我们的愿景</h2>
-          <p>
-            OpenAA 希望成为在美华人最常用、最容易打开、最实用的中文生活入口。我们会继续完善招聘、房屋、二手、本地服务、DMV、新闻资讯、导航和更多实用工具，让用户少走弯路，更快解决美国生活中的实际问题。
-          </p>
+        <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+          <h2 className="text-base font-black text-slate-950">{about.zh.sitesHeading}</h2>
+          <ul className="mt-3 divide-y divide-slate-100 text-sm leading-6 text-slate-600">
+            {family.map((site) => (
+              <li key={site.id} className="py-3 first:pt-0 last:pb-0">
+                <a className="font-bold text-blue-700" href={site.url}>{site.label}</a> — {site.description}
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4 text-sm leading-7 text-slate-600 shadow-sm">
