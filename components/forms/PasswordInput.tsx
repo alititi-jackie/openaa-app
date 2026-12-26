@@ -21,6 +21,9 @@ export function PasswordInput({ className, disabled, ...props }: PasswordInputPr
       <input
         {...props}
         type={visible ? "text" : "password"}
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         disabled={disabled}
         className={[...inputClasses, "pr-11"].join(" ")}
       />
