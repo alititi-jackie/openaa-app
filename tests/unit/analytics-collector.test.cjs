@@ -19,7 +19,7 @@ test('collector rejects lookalike origins and invalid paths, strips private URL 
 function browser({ storageBlocked = false, hostname = 'dmv.openaa.com' } = {}) {
   const requests = [], callbacks = {}, timers = [];
   const location = { hostname, protocol: 'https:', origin: 'https://' + hostname, pathname: '/ny' };
-  const context = { location, document: { visibilityState: 'visible', title: 'NY', referrer: 'https://google.com', addEventListener: (key, fn) => callbacks[key] = fn }, history: { pushState: () => 42, replaceState: () => 43 }, crypto: { randomUUID: require('node:crypto').randomUUID }, setTimeout: (fn) => timers.push(fn), fetch: (url, options) => { requests.push({ url, options, body: JSON.parse(options.body) }); return Promise.resolve({ ok: true }); }, localStorage: { getItem: () => { if(storageBlocked) throw Error('blocked'); return null; }, setItem: () => {} } };
+  const context = { URL, location, document: { visibilityState: 'visible', title: 'NY', referrer: 'https://google.com/search?q=private#secret', addEventListener: (key, fn) => callbacks[key] = fn }, history: { pushState: () => 42, replaceState: () => 43 }, crypto: { randomUUID: require('node:crypto').randomUUID }, setTimeout: (fn) => timers.push(fn), fetch: (url, options) => { requests.push({ url, options, body: JSON.parse(options.body) }); return Promise.resolve({ ok: true }); }, localStorage: { getItem: () => { if(storageBlocked) throw Error('blocked'); return null; }, setItem: () => {} } };
   context.window = { addEventListener: (key, fn) => callbacks[key] = fn };
   vm.runInNewContext(fs.readFileSync('public/analytics/tracker.js','utf8'), context);
   const flush = () => { while(timers.length) timers.shift()(); };
@@ -61,4 +61,12 @@ test('reloads and browser back restores count, focus and same-path updates do no
   const reloaded = browser({ hostname: 'openaa.com' });
   assert.equal(reloaded.requests.length, 1);
   assert.notEqual(requests[0].body.event_id, reloaded.requests[0].body.event_id);
+});
+
+test('tracker transmits only referrer origin, not path or query', () => {
+  const { context, requests, flush } = browser();
+  assert.equal(requests[0].body.referrer, 'https://google.com');
+  assert.equal(requests[0].options.referrerPolicy, 'origin');
+  context.location.pathname = '/ca'; context.history.pushState(); flush();
+  assert.equal(requests[1].body.referrer, 'https://dmv.openaa.com');
 });

@@ -1,4 +1,4 @@
-/* OpenAA anonymous page analytics. No cookies, query strings, form values or click text. */
+/* OpenAA page analytics. No query strings, form values or click text in the payload. */
 (function () {
   "use strict";
   if (window.__openaaAnalytics) return;
@@ -26,6 +26,12 @@
       return memoryId || (memoryId = crypto.randomUUID());
     }
   }
+  function sourceOrigin(value) {
+    try {
+      var parsed = new URL(value);
+      return /^https?:$/.test(parsed.protocol) ? parsed.origin : null;
+    } catch { return null; }
+  }
   function track() {
     var path = location.pathname;
     if (
@@ -36,8 +42,8 @@
       return;
     lastPath = path;
     var referrer = previousPath
-      ? location.origin + previousPath
-      : document.referrer;
+      ? location.origin
+      : sourceOrigin(document.referrer);
     previousPath = path;
     try {
       fetch("https://openaa.com/api/analytics/page-view", {
@@ -46,6 +52,7 @@
           location.hostname === "openaa.com" ? "same-origin" : "omit",
         headers: { "Content-Type": "text/plain" },
         keepalive: true,
+        referrerPolicy: "origin",
         body: JSON.stringify({
           path: path,
           title: document.title,
