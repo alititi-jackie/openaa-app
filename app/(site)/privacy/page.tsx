@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import privacy from "@/data/openaa-privacy.json";
 import { LegalPageActions } from "@/components/legal/LegalPageActions";
 import { PageShell } from "@/components/layout/PageShell";
@@ -26,7 +27,7 @@ export default function PrivacyPage() {
               {section.paragraphs.map(p => <p key={p} className="mt-2">{p}</p>)}
             </div>
           ))}
-          <p><a className="text-blue-700 underline" href="https://go.openaa.com/feedback/?site=main">{copy.feedbackLabel}</a></p>
+          <p><Link className="text-blue-700 underline" href="/feedback">{copy.feedbackLabel}</Link></p>
         </section>
         <Suspense>
           <LegalPageActions />
