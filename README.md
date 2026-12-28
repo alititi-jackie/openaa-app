@@ -206,7 +206,11 @@ npm run start -- --hostname 127.0.0.1
 
 ### 公共资料更新
 
-日常构建读取仓库内 `data/openaa-{family,about,privacy}.json` 三份快照，不向公共文案仓库请求数据。仅升级公共资料时，修改 `scripts/sync-family-sites.mjs` 中的固定提交 SHA，然后运行 `npm run sync:family`。同步成功后检查三份 JSON 的差异，将快照和版本号在同一 PR 提交；若同步失败，不提交部分更新。
+日常构建只读取仓库内 `data/openaa-{family,about,privacy}.json` 三份快照，不依赖 `openaa-ui` 在线可用。
+
+**主站资料对照约定（2026-12-28，站长确认）：** `openaa-ui` 的关于页品牌介绍、隐私页通用说明更新后，可供 `openaa-app` 人工对照；不要求逐字一致。主站隐私页须按本站实际账号、统计和反馈流程说明，主站反馈入口保留 `/feedback`。家族站点名单是第三份独立资料，可能影响链接行为，不随两页文案一起更新。对照不等于授权写入：确需采用的部分，由站长单独确认，在主站单开 PR 审阅；子站跟版不改动或发布主站。
+
+日常对照只查看上游变更，不运行 `npm run sync:family`：该命令按 `scripts/sync-family-sites.mjs` 固定的提交 SHA 写入三份本地快照，不是只读比较。仅在明确批准整体升级时更新 SHA、运行命令并逐份审查差异；快照与版本号在同一 PR 提交，失败时不提交部分结果。
 
 ## 10. 常见排查入口
 
