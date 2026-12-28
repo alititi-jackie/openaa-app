@@ -14,7 +14,7 @@
     "cleanup:demo-posts": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/archive/cleanup-demo-posts.ts",
     "test:permissions": "node tests/integration/account-post-permissions.mjs",
     "test:content-views": "node tests/integration/content-views-db.mjs",
-    "prebuild": "node scripts/sync-family-sites.mjs"
+    "sync:family": "node scripts/sync-family-sites.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.8.0",
