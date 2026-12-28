@@ -8,7 +8,7 @@ function toCount(value: unknown, max: number) {
   return Math.min(num, max);
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -17,6 +17,8 @@ export async function GET() {
   if (!supabase || !user) {
     return NextResponse.json({ authenticated: false, attempts: [] });
   }
+
+  if (request.headers.get("x-dmv-owner") !== user.id) return NextResponse.json({ error: "session_changed" }, { status: 409 });
 
   const { data } = await supabase
     .from("dmv_exam_attempts")
@@ -49,6 +51,10 @@ export async function POST(request: Request) {
 
   if (!supabase || !user) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  if (request.headers.get("x-dmv-owner") !== user.id) {
+    return NextResponse.json({ error: "session_changed" }, { status: 409 });
   }
 
   let body: unknown;
@@ -90,7 +96,7 @@ export async function POST(request: Request) {
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -98,6 +104,10 @@ export async function DELETE() {
 
   if (!supabase || !user) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  if (request.headers.get("x-dmv-owner") !== user.id) {
+    return NextResponse.json({ error: "session_changed" }, { status: 409 });
   }
 
   const { error } = await supabase.from("dmv_exam_attempts").delete().eq("user_id", user.id).eq("state_code", STATE_CODE);

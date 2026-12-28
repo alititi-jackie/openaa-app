@@ -42,7 +42,7 @@ const practiceFaq = [
 ];
 
 export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
-  const { recordAnswer, cloudPracticeSession, savePracticeSession } = useDmvStudy();
+  const { owner, recordAnswer, cloudPracticeSession, savePracticeSession } = useDmvStudy();
   const [mode, setMode] = useState<PracticeMode>("setup");
   const [orderMode, setOrderMode] = useState<OrderMode>("random");
   const [countOption, setCountOption] = useState<CountOption>("20");
@@ -58,7 +58,7 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setLocalSession(readPracticeSession());
+      setLocalSession(readPracticeSession(owner));
       try {
         setAutoNext(window.localStorage.getItem("openaa_dmv_practice_auto_next") === "1");
       } catch {}
@@ -67,7 +67,7 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
       window.clearTimeout(timer);
       if (autoNextTimer.current) window.clearTimeout(autoNextTimer.current);
     };
-  }, []);
+  }, [owner]);
 
   // 断点续练候选：本机与账号两份快照取保存时间新的一份。
   const resumeCandidate = useMemo(() => {
@@ -181,7 +181,7 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
     if (autoNextTimer.current) window.clearTimeout(autoNextTimer.current);
     if (!currentAnswered) return;
     if (currentIndex >= practiceQuestions.length - 1) {
-      savePracticeResult({ total: practiceQuestions.length, correct: correctCount });
+      savePracticeResult(owner, { total: practiceQuestions.length, correct: correctCount });
       savePracticeSession(null);
       setLocalSession(null);
       setFinishedAt(new Date());

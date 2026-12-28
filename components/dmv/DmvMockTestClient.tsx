@@ -47,7 +47,7 @@ const mockTestFaq = [
 type MockPhase = "intro" | "exam" | "result";
 
 export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
-  const { recordAnswer, recordExamAttempt } = useDmvStudy();
+  const { owner, recordAnswer, recordExamAttempt } = useDmvStudy();
   const [phase, setPhase] = useState<MockPhase>("intro");
   const [examQuestions, setExamQuestions] = useState<DmvQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -117,7 +117,7 @@ export function DmvMockTestClient({ questions }: { questions: DmvQuestion[] }) {
     const elapsed = startedAt ? Math.max(0, Math.round((Date.now() - startedAt) / 1000)) : 0;
     setElapsedSeconds(elapsed);
     setFinishedAt(new Date());
-    saveExamResult({ total: result.total, correct: result.correct, signCorrect: result.signCorrect, passed: result.passed, finishedAt: new Date().toISOString() });
+    saveExamResult(owner, { total: result.total, correct: result.correct, signCorrect: result.signCorrect, passed: result.passed, finishedAt: new Date().toISOString() });
     recordExamAttempt({
       total: result.total,
       correct: result.correct,

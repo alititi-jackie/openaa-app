@@ -32,28 +32,9 @@ export type DmvQuestionStates = Record<string, DmvQuestionState>;
 
 export const EMPTY_QUESTION_STATE: DmvQuestionState = { wrong: false, streak: 0, favorite: false, answered: 0, correct: 0, updatedAt: 0 };
 
-export function readWrongQuestionIds() {
-  try {
-    const raw = window.localStorage.getItem(DMV_WRONG_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.map(String) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveWrongQuestionIds(ids: string[]) {
-  try {
-    window.localStorage.setItem(DMV_WRONG_KEY, JSON.stringify([...new Set(ids)]));
-  } catch {}
-}
-
-export function addWrongQuestion(id: string) {
-  saveWrongQuestionIds([...readWrongQuestionIds(), id]);
-}
-
-export function removeWrongQuestion(id: string) {
-  saveWrongQuestionIds(readWrongQuestionIds().filter((value) => value !== id));
+// Never read or migrate unowned legacy keys into a signed-in account.
+export function studyKey(owner: string, key: string) {
+  return key + ":" + owner;
 }
 
 function parseQuestionState(value: unknown): DmvQuestionState {
@@ -70,9 +51,9 @@ function parseQuestionState(value: unknown): DmvQuestionState {
   };
 }
 
-export function readQuestionStates(): DmvQuestionStates {
+export function readQuestionStates(owner: string): DmvQuestionStates {
   try {
-    const raw = window.localStorage.getItem(DMV_QUESTION_STATES_KEY);
+    const raw = window.localStorage.getItem(studyKey(owner, DMV_QUESTION_STATES_KEY));
     if (raw) {
       const parsed = JSON.parse(raw) as Record<string, unknown>;
       const states: DmvQuestionStates = {};
@@ -82,20 +63,13 @@ export function readQuestionStates(): DmvQuestionStates {
       return states;
     }
   } catch {}
-  // 首次升级：把旧错题本迁移成新状态表
-  const seeded: DmvQuestionStates = {};
-  for (const id of readWrongQuestionIds()) {
-    seeded[id] = { ...EMPTY_QUESTION_STATE, wrong: true, answered: 1 };
-  }
-  return seeded;
+  return {};
 }
 
-export function saveQuestionStates(states: DmvQuestionStates) {
+export function saveQuestionStates(owner: string, states: DmvQuestionStates) {
   try {
-    window.localStorage.setItem(DMV_QUESTION_STATES_KEY, JSON.stringify(states));
+    window.localStorage.setItem(studyKey(owner, DMV_QUESTION_STATES_KEY), JSON.stringify(states));
   } catch {}
-  // 旧错题本 key 保持同步，老代码/外部读取仍然准确
-  saveWrongQuestionIds(Object.entries(states).filter(([, state]) => state.wrong).map(([id]) => id));
 }
 
 export function recordAnswerInStates(states: DmvQuestionStates, id: string, correct: boolean): DmvQuestionStates {
@@ -151,36 +125,36 @@ export function normalizePracticeSession(raw: unknown): DmvPracticeSession | nul
   };
 }
 
-export function readPracticeSession(): DmvPracticeSession | null {
+export function readPracticeSession(owner: string): DmvPracticeSession | null {
   try {
-    const raw = window.localStorage.getItem(DMV_PRACTICE_PROGRESS_KEY);
+    const raw = window.localStorage.getItem(studyKey(owner, DMV_PRACTICE_PROGRESS_KEY));
     return normalizePracticeSession(raw ? JSON.parse(raw) : null);
   } catch {
     return null;
   }
 }
 
-export function savePracticeSession(session: DmvPracticeSession) {
+export function savePracticeSession(owner: string, session: DmvPracticeSession) {
   try {
-    window.localStorage.setItem(DMV_PRACTICE_PROGRESS_KEY, JSON.stringify(session));
+    window.localStorage.setItem(studyKey(owner, DMV_PRACTICE_PROGRESS_KEY), JSON.stringify(session));
   } catch {}
 }
 
-export function clearPracticeSession() {
+export function clearPracticeSession(owner: string) {
   try {
-    window.localStorage.removeItem(DMV_PRACTICE_PROGRESS_KEY);
+    window.localStorage.removeItem(studyKey(owner, DMV_PRACTICE_PROGRESS_KEY));
   } catch {}
 }
 
-export function savePracticeResult(result: { total: number; correct: number }) {
+export function savePracticeResult(owner: string, result: { total: number; correct: number }) {
   try {
-    window.localStorage.setItem(DMV_PRACTICE_RESULT_KEY, JSON.stringify({ ...result, finishedAt: new Date().toISOString() }));
+    window.localStorage.setItem(studyKey(owner, DMV_PRACTICE_RESULT_KEY), JSON.stringify({ ...result, finishedAt: new Date().toISOString() }));
   } catch {}
 }
 
-export function saveExamResult(result: StoredExamResult) {
+export function saveExamResult(owner: string, result: StoredExamResult) {
   try {
-    window.localStorage.setItem(DMV_EXAM_RESULT_KEY, JSON.stringify(result));
+    window.localStorage.setItem(studyKey(owner, DMV_EXAM_RESULT_KEY), JSON.stringify(result));
   } catch {}
 }
 
