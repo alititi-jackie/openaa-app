@@ -32,7 +32,7 @@ function parseStateUpsert(value: unknown): StateUpsert | null {
   };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -40,6 +40,10 @@ export async function GET() {
 
   if (!supabase || !user) {
     return NextResponse.json({ authenticated: false, states: [], progress: null, lang: null, shareShowName: null, nickname: null });
+  }
+
+  if (request.headers.has("x-dmv-owner") && request.headers.get("x-dmv-owner") !== user.id) {
+    return NextResponse.json({ error: "session_changed" }, { status: 409 });
   }
 
   const [statesResult, progressResult, preferenceResult, profileResult] = await Promise.all([
@@ -99,7 +103,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_body" }, { status: 400 });
   }
 
-  const record = (body ?? {}) as Record<string, unknown>;
+  if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "invalid_body" }, { status: 400 });
+  const record = body as Record<string, unknown>;
+  if (("states" in record || "progress" in record) && request.headers.get("x-dmv-owner") !== user.id) {
+    return NextResponse.json({ error: "session_changed" }, { status: 409 });
+  }
   const rawStates = Array.isArray(record.states) ? record.states.slice(0, MAX_STATE_ROWS) : [];
   const states = rawStates.map(parseStateUpsert).filter((item): item is StateUpsert => item !== null);
 
@@ -175,7 +183,7 @@ export async function POST(request: Request) {
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -183,6 +191,10 @@ export async function DELETE() {
 
   if (!supabase || !user) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  if (request.headers.get("x-dmv-owner") !== user.id) {
+    return NextResponse.json({ error: "session_changed" }, { status: 409 });
   }
 
   const statesDelete = await supabase.from("dmv_question_states").delete().eq("user_id", user.id).eq("state_code", STATE_CODE);

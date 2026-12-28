@@ -20,7 +20,7 @@ type ExamAttempt = {
 };
 
 export function DmvProgressClient({ questions }: { questions: DmvQuestion[] }) {
-  const { states, wrongIds, favoriteIds, ready, clearAllData } = useDmvStudy();
+  const { owner, states, wrongIds, favoriteIds, ready, clearAllData } = useDmvStudy();
   const [attempts, setAttempts] = useState<ExamAttempt[]>([]);
   const [attemptsLoaded, setAttemptsLoaded] = useState(false);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
@@ -30,7 +30,7 @@ export function DmvProgressClient({ questions }: { questions: DmvQuestion[] }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/dmv/attempts", { credentials: "same-origin" })
+    fetch("/api/dmv/attempts", { headers: { "x-dmv-owner": owner }, credentials: "same-origin" })
       .then((response) => (response.ok ? response.json() : { attempts: [] }))
       .then((data) => {
         if (!cancelled) {
@@ -44,7 +44,7 @@ export function DmvProgressClient({ questions }: { questions: DmvQuestion[] }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [owner]);
 
   const stats = useMemo(() => {
     const answeredEntries = Object.entries(states).filter(([, state]) => state.answered > 0);

@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  studyKey,
   DMV_EXAM_RESULT_KEY,
   DMV_PRACTICE_PROGRESS_KEY,
   DMV_PRACTICE_RESULT_KEY,
@@ -37,6 +38,7 @@ type CloudStateRow = {
 };
 
 type DmvStudyContextValue = {
+  owner: string;
   ready: boolean;
   authenticated: boolean | null;
   states: DmvQuestionStates;
@@ -95,10 +97,10 @@ function mergeStates(local: DmvQuestionStates, cloud: DmvQuestionStates): DmvQue
   return merged;
 }
 
-export function DmvStudyProvider({ children }: { children: ReactNode }) {
+export function DmvStudyProvider({ children, owner }: { children: ReactNode; owner: string }) {
   const [states, setStates] = useState<DmvQuestionStates>({});
   const [ready, setReady] = useState(false);
-  const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  const authenticated = owner !== "guest";
   const [cloudPracticeSession, setCloudPracticeSession] = useState<DmvPracticeSession | null>(null);
   const statesRef = useRef<DmvQuestionStates>({});
   const authenticatedRef = useRef<boolean | null>(null);
@@ -126,7 +128,7 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
         const rows = ids.filter((id) => current[id]).map((id) => toCloudRow(id, current[id]));
         try {
           const response = await fetch("/api/dmv/state", {
-            method: "POST", headers: { "Content-Type": "application/json" },
+            method: "POST", headers: { "Content-Type": "application/json", "x-dmv-owner": owner },
             body: JSON.stringify({ states: rows, progress: snapshot === null ? {} : snapshot }),
             keepalive: useKeepalive,
           });
@@ -142,7 +144,7 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
       if (epoch === generation.current) setSync("saved");
     };
     saving.current = drain().finally(() => { saving.current = null; });
-  }, []);
+  }, [owner]);
 
   const scheduleFlush = useCallback(() => {
     if (authenticatedRef.current) setSync("pending");
@@ -161,31 +163,20 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      const local = readQuestionStates();
+      const local = readQuestionStates(owner);
       statesRef.current = local;
       setStates(local);
       setReady(true);
+      void loadCloud();
     }, 0);
 
-    (async () => {
-      let isAuthed = false;
-      try {
-        const sessionResponse = await fetch("/api/auth/session", { credentials: "same-origin" });
-        const session = (await sessionResponse.json()) as { authenticated?: boolean };
-        if (cancelled) return;
-        isAuthed = session.authenticated === true;
-        setAuthenticated(isAuthed);
-        authenticatedRef.current = isAuthed;
-      } catch {
-        if (!cancelled) setAuthenticated(false);
-        return;
-      }
-      if (!isAuthed) return;
+    async function loadCloud() {
+      if (!authenticated) return;
 
       // 登录确认成功后拉云端状态；这一步失败不改登录状态（避免网络抖动把
       // 已登录用户误显示成未登录），本地数据照常可用，下次交互会再同步。
       try {
-        const stateResponse = await fetch("/api/dmv/state", { credentials: "same-origin" });
+        const stateResponse = await fetch("/api/dmv/state", { headers: { "x-dmv-owner": owner }, credentials: "same-origin" });
         const data = (await stateResponse.json()) as { states?: CloudStateRow[]; clearedAt?: string | null; progress?: unknown };
         if (cancelled) return;
         const cloudSession = normalizePracticeSession(data.progress);
@@ -209,7 +200,7 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
         const merged = mergeStates(localFiltered, cloud);
         statesRef.current = merged;
         setStates(merged);
-        saveQuestionStates(merged);
+        saveQuestionStates(owner, merged);
         // 合并结果与云端不一致时，把合并后的全量状态回写云端。
         // 两边用同一口径（全部行、五个功能字段）比对，避免口径不一致
         // 导致每次打开页面都多发一次全量同步。
@@ -222,7 +213,7 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
           flush();
         }
       } catch { if (!cancelled) setReadFailed(true); }
-    })();
+    }
 
     const onVisibility = () => {
       if (document.visibilityState === "hidden") flush(true);
@@ -233,23 +224,24 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
+      if (flushTimerRef.current) window.clearTimeout(flushTimerRef.current);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("beforeunload", onUnload);
     };
-  }, [flush]);
+  }, [flush, owner, authenticated]);
 
   const recordAnswer = useCallback(
     (id: string, correct: boolean) => {
       setStates((previous) => {
         const next = recordAnswerInStates(previous, id, correct);
         statesRef.current = next;
-        saveQuestionStates(next);
+        saveQuestionStates(owner, next);
         return next;
       });
       dirtyRef.current.add(id);
       scheduleFlush();
     },
-    [scheduleFlush],
+    [scheduleFlush, owner],
   );
 
   const toggleFavorite = useCallback(
@@ -257,13 +249,13 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
       setStates((previous) => {
         const next = toggleFavoriteInStates(previous, id);
         statesRef.current = next;
-        saveQuestionStates(next);
+        saveQuestionStates(owner, next);
         return next;
       });
       dirtyRef.current.add(id);
       scheduleFlush();
     },
-    [scheduleFlush],
+    [scheduleFlush, owner],
   );
 
   const clearWrong = useCallback(() => {
@@ -274,11 +266,11 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
         if (state.wrong) dirtyRef.current.add(id);
       }
       statesRef.current = next;
-      saveQuestionStates(next);
+      saveQuestionStates(owner, next);
       return next;
     });
     scheduleFlush();
-  }, [scheduleFlush]);
+  }, [scheduleFlush, owner]);
 
   const clearAllData = useCallback(async () => {
     if (authenticatedRef.current === null) return false;
@@ -290,50 +282,51 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
     dirtyRef.current = new Set();
     statesRef.current = {};
     setStates({});
-    saveQuestionStates({});
+    saveQuestionStates(owner, {});
     try {
-      window.localStorage.removeItem(DMV_PRACTICE_PROGRESS_KEY);
-      window.localStorage.removeItem(DMV_PRACTICE_RESULT_KEY);
-      window.localStorage.removeItem(DMV_EXAM_RESULT_KEY);
+      window.localStorage.removeItem(studyKey(owner, DMV_PRACTICE_PROGRESS_KEY));
+      window.localStorage.removeItem(studyKey(owner, DMV_PRACTICE_RESULT_KEY));
+      window.localStorage.removeItem(studyKey(owner, DMV_EXAM_RESULT_KEY));
     } catch {}
     if (authenticatedRef.current === true) {
       await saving.current;
       const results = await Promise.allSettled(["state", "attempts"].map(async (endpoint) => {
-        const response = await fetch("/api/dmv/" + endpoint, { method: "DELETE", credentials: "same-origin" });
+        const response = await fetch("/api/dmv/" + endpoint, { method: "DELETE", headers: { "x-dmv-owner": owner }, credentials: "same-origin" });
         return response.ok && (await response.json()).ok === true;
       }));
       return results.every((result) => result.status === "fulfilled" && result.value);
     }
     return true;
-  }, []);
+  }, [owner]);
 
   // 练习会话快照：本机立即存，登录时防抖同步到账号（断点续练跨设备可用）。
   const savePracticeSession = useCallback((session: DmvPracticeSession | null) => {
     if (session) {
-      persistPracticeSession(session);
+      persistPracticeSession(owner, session);
     } else {
-      removePracticeSession();
+      removePracticeSession(owner);
     }
     setCloudPracticeSession(session);
     if (authenticatedRef.current !== true) return;
     pendingSessionRef.current = session;
     scheduleFlush();
-  }, [scheduleFlush]);
+  }, [scheduleFlush, owner]);
 
   const recordExamAttempt = useCallback((attempt: DmvExamAttemptInput) => {
     if (authenticatedRef.current !== true) return;
     void fetch("/api/dmv/attempts", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-dmv-owner": owner },
       body: JSON.stringify(attempt),
       keepalive: true,
     }).catch(() => {});
-  }, []);
+  }, [owner]);
 
   const value = useMemo<DmvStudyContextValue>(() => {
     const wrongIds = Object.entries(states).filter(([, state]) => state.wrong).map(([id]) => id);
     const favoriteIds = Object.entries(states).filter(([, state]) => state.favorite).map(([id]) => id);
     return {
+      owner,
       ready,
       authenticated,
       states,
@@ -347,7 +340,7 @@ export function DmvStudyProvider({ children }: { children: ReactNode }) {
       savePracticeSession,
       recordExamAttempt,
     };
-  }, [states, ready, authenticated, recordAnswer, toggleFavorite, clearWrong, clearAllData, cloudPracticeSession, savePracticeSession, recordExamAttempt]);
+  }, [owner, states, ready, authenticated, recordAnswer, toggleFavorite, clearWrong, clearAllData, cloudPracticeSession, savePracticeSession, recordExamAttempt]);
 
   return (
     <DmvStudyContext.Provider value={value}>
