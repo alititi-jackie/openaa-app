@@ -8,6 +8,10 @@ import {
   DMV_PRACTICE_RESULT_KEY,
   clearPracticeSession as removePracticeSession,
   normalizePracticeSession,
+  practiceSessionAfterClear,
+  readPracticeSession,
+  readClearGeneration,
+  saveClearGeneration,
   readQuestionStates,
   recordAnswerInStates,
   savePracticeSession as persistPracticeSession,
@@ -49,6 +53,8 @@ type DmvStudyContextValue = {
   clearWrong: () => void;
   clearAllData: () => Promise<boolean>;
   cloudPracticeSession: DmvPracticeSession | null;
+  localResumeCutoff: number;
+  practiceResumeReady: boolean;
   savePracticeSession: (session: DmvPracticeSession | null) => void;
   recordExamAttempt: (attempt: DmvExamAttemptInput) => void;
 };
@@ -101,6 +107,7 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
   const [states, setStates] = useState<DmvQuestionStates>({});
   const [ready, setReady] = useState(false);
   const authenticated = owner !== "guest";
+  const [localResumeCutoff, setLocalResumeCutoff] = useState<number | null>(null);
   const [cloudPracticeSession, setCloudPracticeSession] = useState<DmvPracticeSession | null>(null);
   const statesRef = useRef<DmvQuestionStates>({});
   const authenticatedRef = useRef<boolean | null>(null);
@@ -185,9 +192,26 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
         if (cancelled || epoch !== generation.current) return;
         if (!stateResponse.ok || !Array.isArray(data.states)) throw new Error("read");
         clearedAtRef.current = data.clearedAt ?? null;
-        const cloudSession = normalizePracticeSession(data.progress);
-        setCloudPracticeSession(cloudSession);
         const clearedAtMs = data.clearedAt ? Date.parse(data.clearedAt) || 0 : 0;
+        const localGeneration = readClearGeneration(owner);
+        const staleGeneration = localGeneration !== null && localGeneration < clearedAtMs;
+        saveClearGeneration(owner, clearedAtMs);
+        // A previously synced device belongs to the old clear generation even
+        // if it was edited offline afterwards. Do not merge that cache back.
+        const cutoff = staleGeneration ? Math.max(clearedAtMs, Date.now()) : clearedAtMs;
+        setLocalResumeCutoff(cutoff);
+        const localSession = readPracticeSession(owner);
+        if (staleGeneration || (localSession && !practiceSessionAfterClear(localSession, clearedAtMs))) {
+          removePracticeSession(owner);
+        }
+        if (staleGeneration) {
+          dirtyRef.current.clear();
+          pendingSessionRef.current = undefined;
+        } else if (pendingSessionRef.current && !practiceSessionAfterClear(pendingSessionRef.current, clearedAtMs)) {
+          pendingSessionRef.current = undefined;
+        }
+        const cloudSession = practiceSessionAfterClear(normalizePracticeSession(data.progress), clearedAtMs);
+        setCloudPracticeSession(cloudSession);
         const cloud: DmvQuestionStates = {};
         for (const row of data.states) {
           const state = fromCloudRow(row);
@@ -196,7 +220,7 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
         }
         // 本机残留的、早于上次清空时间点的状态一律丢弃，防止旧设备把
         // 已清空的数据重新上传「复活」。
-        const localCurrent = statesRef.current;
+        const localCurrent = staleGeneration ? {} : statesRef.current;
         const localFiltered: DmvQuestionStates = {};
         for (const [id, state] of Object.entries(localCurrent)) {
           if (clearedAtMs > 0 && state.updatedAt <= clearedAtMs) continue;
@@ -301,6 +325,9 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
         const data = await response.json();
         if (response.ok && data.ok === true && endpoint === "state") {
           clearedAtRef.current = data.clearedAt ?? null;
+          const cutoff = typeof data.clearedAt === "string" ? Date.parse(data.clearedAt) || 0 : 0;
+          saveClearGeneration(owner, cutoff);
+          setLocalResumeCutoff(Math.max(cutoff, Date.now()));
           setReadFailed(false);
         }
         return response.ok && data.ok === true;
@@ -352,10 +379,12 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
       clearWrong,
       clearAllData,
       cloudPracticeSession,
+      localResumeCutoff: localResumeCutoff ?? 0,
+      practiceResumeReady: !authenticated || localResumeCutoff !== null || readFailed,
       savePracticeSession,
       recordExamAttempt,
     };
-  }, [owner, states, ready, authenticated, recordAnswer, toggleFavorite, clearWrong, clearAllData, cloudPracticeSession, savePracticeSession, recordExamAttempt]);
+  }, [owner, states, ready, authenticated, recordAnswer, toggleFavorite, clearWrong, clearAllData, cloudPracticeSession, localResumeCutoff, readFailed, savePracticeSession, recordExamAttempt]);
 
   return (
     <DmvStudyContext.Provider value={value}>

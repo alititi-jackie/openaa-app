@@ -28,7 +28,7 @@ function saveLocalMode(mode: DmvLangMode) {
 
 export function DmvLanguageProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<DmvLangMode>("zh");
-  const authenticatedRef = useRef(false);
+  const ownerRef = useRef<string | null>(null);
   const userChangedRef = useRef(false);
 
   useEffect(() => {
@@ -45,11 +45,11 @@ export function DmvLanguageProvider({ children }: { children: ReactNode }) {
     async function syncWithAccount() {
       try {
         const sessionResponse = await fetch("/api/auth/session", { credentials: "same-origin" });
-        const session = (await sessionResponse.json()) as { authenticated?: boolean };
-        if (cancelled || session.authenticated !== true) return;
-        authenticatedRef.current = true;
+        const session = (await sessionResponse.json()) as { authenticated?: boolean; user?: { id?: string } };
+        if (cancelled || session.authenticated !== true || !session.user?.id) return;
+        ownerRef.current = session.user.id;
 
-        const response = await fetch("/api/dmv/state", { credentials: "same-origin" });
+        const response = await fetch("/api/dmv/state", { credentials: "same-origin", headers: { "x-dmv-owner": session.user.id } });
         if (!response.ok) return;
         const data = (await response.json()) as { lang?: unknown };
         if (cancelled || userChangedRef.current) return;
@@ -61,7 +61,7 @@ export function DmvLanguageProvider({ children }: { children: ReactNode }) {
           await fetch("/api/dmv/state", {
             method: "POST",
             credentials: "same-origin",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", "x-dmv-owner": session.user.id },
             body: JSON.stringify({ lang: readLocalMode() }),
           }).catch(() => {});
         }
@@ -78,11 +78,11 @@ export function DmvLanguageProvider({ children }: { children: ReactNode }) {
     userChangedRef.current = true;
     setModeState(next);
     saveLocalMode(next);
-    if (authenticatedRef.current) {
+    if (ownerRef.current) {
       void fetch("/api/dmv/state", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-dmv-owner": ownerRef.current },
         body: JSON.stringify({ lang: next }),
       }).catch(() => {});
     }

@@ -25,7 +25,7 @@ function saveLocalShowName(value: boolean) {
 export function useDmvSharePreference() {
   const [showName, setShowNameState] = useState(false);
   const [nickname, setNickname] = useState<string | null>(null);
-  const authenticatedRef = useRef(false);
+  const ownerRef = useRef<string | null>(null);
   const userChangedRef = useRef(false);
 
   useEffect(() => {
@@ -41,11 +41,11 @@ export function useDmvSharePreference() {
     async function syncWithAccount() {
       try {
         const sessionResponse = await fetch("/api/auth/session", { credentials: "same-origin" });
-        const session = (await sessionResponse.json()) as { authenticated?: boolean };
-        if (cancelled || session.authenticated !== true) return;
-        authenticatedRef.current = true;
+        const session = (await sessionResponse.json()) as { authenticated?: boolean; user?: { id?: string } };
+        if (cancelled || session.authenticated !== true || !session.user?.id) return;
+        ownerRef.current = session.user.id;
 
-        const response = await fetch("/api/dmv/state", { credentials: "same-origin" });
+        const response = await fetch("/api/dmv/state", { credentials: "same-origin", headers: { "x-dmv-owner": session.user.id } });
         if (!response.ok) return;
         const data = (await response.json()) as { shareShowName?: unknown; nickname?: unknown };
         if (cancelled) return;
@@ -71,11 +71,11 @@ export function useDmvSharePreference() {
     userChangedRef.current = true;
     setShowNameState(next);
     saveLocalShowName(next);
-    if (authenticatedRef.current) {
+    if (ownerRef.current) {
       void fetch("/api/dmv/state", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-dmv-owner": ownerRef.current },
         body: JSON.stringify({ shareShowName: next }),
       }).catch(() => {});
     }

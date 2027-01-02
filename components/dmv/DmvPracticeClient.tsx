@@ -18,7 +18,7 @@ import { DmvLanguageToggle } from "@/components/dmv/DmvLanguage";
 import { DmvScoreShareDialog } from "@/components/dmv/DmvScoreShareDialog";
 import { buildPracticeCardFields } from "@/components/dmv/dmvShareCard";
 import { useDmvStudy } from "@/components/dmv/DmvStudy";
-import { readPracticeSession, savePracticeResult, shuffleQuestions, type DmvPracticeSession } from "@/components/dmv/dmvStorage";
+import { readPracticeSession, practiceSessionAfterClear, savePracticeResult, shuffleQuestions, type DmvPracticeSession } from "@/components/dmv/dmvStorage";
 import { getDmvCategoryLabel } from "@/components/dmv/dmvCategoryLabels";
 import type { DmvQuestion } from "@/features/dmv/types";
 
@@ -42,7 +42,7 @@ const practiceFaq = [
 ];
 
 export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
-  const { owner, recordAnswer, cloudPracticeSession, savePracticeSession } = useDmvStudy();
+  const { owner, recordAnswer, cloudPracticeSession, localResumeCutoff, practiceResumeReady, savePracticeSession } = useDmvStudy();
   const [mode, setMode] = useState<PracticeMode>("setup");
   const [orderMode, setOrderMode] = useState<OrderMode>("random");
   const [countOption, setCountOption] = useState<CountOption>("20");
@@ -71,12 +71,13 @@ export function DmvPracticeClient({ questions }: { questions: DmvQuestion[] }) {
 
   // 断点续练候选：本机与账号两份快照取保存时间新的一份。
   const resumeCandidate = useMemo(() => {
-    if (mode !== "setup" || resumeDismissed) return null;
-    const best = !localSession ? cloudPracticeSession : !cloudPracticeSession ? localSession : cloudPracticeSession.savedAt > localSession.savedAt ? cloudPracticeSession : localSession;
+    if (mode !== "setup" || resumeDismissed || !practiceResumeReady) return null;
+    const local = practiceSessionAfterClear(localSession, localResumeCutoff);
+    const best = !local ? cloudPracticeSession : !cloudPracticeSession ? local : cloudPracticeSession.savedAt > local.savedAt ? cloudPracticeSession : local;
     if (!best || best.questionIds.length === 0) return null;
     if (Object.keys(best.selectedById).length === 0 && best.currentIndex === 0) return null;
     return best;
-  }, [mode, resumeDismissed, localSession, cloudPracticeSession]);
+  }, [mode, resumeDismissed, localSession, cloudPracticeSession, localResumeCutoff, practiceResumeReady]);
 
   // 练习进行中持续保存会话快照，关掉页面回来能接着练。
   useEffect(() => {
