@@ -1,5 +1,7 @@
 "use server";
 
+import { validateImageFile } from "@/lib/utils/validateImageFile";
+
 import { revalidatePath } from "next/cache";
 import { hasAdminModulePermission } from "@/lib/permissions/admin";
 import { writeAdminAuditLog } from "@/lib/permissions/adminAuditLog";
@@ -85,7 +87,7 @@ async function upsertExternalImageAsset(context: Extract<AdminActionContext, { o
 }
 
 async function uploadNewsCoverImageAsset(context: Extract<AdminActionContext, { ok: true }>, file: File, entityId: string | null) {
-  const validation = validateImageFile(file);
+  const validation = await validateImageFile(file);
   if (!validation.ok) return false;
 
   const imageId = crypto.randomUUID();
@@ -294,13 +296,6 @@ function readFile(formData: FormData, key: string) {
   return value instanceof File && value.size > 0 ? value : null;
 }
 
-function validateImageFile(file: File): { ok: true; extension: "jpg" | "png" | "webp" } | { ok: false } {
-  if (!file || file.size <= 0 || file.size > 5 * 1024 * 1024) return { ok: false };
-  if (file.type === "image/jpeg") return { ok: true, extension: "jpg" };
-  if (file.type === "image/png") return { ok: true, extension: "png" };
-  if (file.type === "image/webp") return { ok: true, extension: "webp" };
-  return { ok: false };
-}
 
 function readText(formData: FormData, key: string) {
   const value = formData.get(key);

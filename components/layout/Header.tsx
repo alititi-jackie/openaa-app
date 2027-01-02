@@ -1,5 +1,7 @@
 "use client";
 
+import { shareLink } from "@/lib/utils/shareLink";
+
 import { toolForPath } from "@/lib/seo/toolShare";
 import { canonicalUrl } from "@/lib/seo/siteConfig";
 import { StatusToast, useStatusToast } from "@/components/common/StatusToast";
@@ -37,20 +39,10 @@ export function Header({
       url: window.location.origin,
     };
 
-    if (navigator.share) {
-      const shared = await navigator
-        .share(shareData)
-        .then(() => true)
-        .catch(() => false);
-      if (shared) return;
-    }
-
-    const copied = await navigator.clipboard
-      ?.writeText(shareData.url)
-      .then(() => true)
-      .catch(() => false);
+    const result = await shareLink(shareData);
+    if (result === "shared" || result === "cancelled") return;
     showToast(
-      copied ? "链接已复制，可以发送给朋友" : "复制失败，请手动复制链接",
+      result === "copied" ? "链接已复制，可以发送给朋友" : "复制失败，请手动复制链接",
     );
   }
 

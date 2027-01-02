@@ -1,5 +1,7 @@
 "use client";
 
+import { shareLink } from "@/lib/utils/shareLink";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowLeft, Share2 } from "lucide-react";
@@ -26,12 +28,7 @@ export function ChannelTopActions({ path, title, text, favoriteAction, actionBut
       url,
     };
 
-    if (navigator.share) {
-      const shared = await navigator.share(shareData).then(() => true).catch(() => false);
-      if (shared) return;
-    }
-
-    await navigator.clipboard?.writeText(url).catch(() => undefined);
+    await shareLink(shareData);
   }
 
   return (
