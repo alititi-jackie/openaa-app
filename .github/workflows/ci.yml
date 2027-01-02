@@ -19,6 +19,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: node tests/integration/fresh-database.mjs
       - run: npm run test:permissions
       - run: node tests/integration/personal-ledger.mjs
       - run: node tests/integration/ledger-workbook.mjs

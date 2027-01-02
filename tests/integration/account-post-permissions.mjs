@@ -2,6 +2,7 @@
 // PGLITE_MODULE=/path/to/@electric-sql/pglite/dist/index.js node tests/integration/account-post-permissions.mjs
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { orderBaseline } from '../../scripts/prepare-fresh-database.mjs';
 const { PGlite } = await import(process.env.PGLITE_MODULE || '@electric-sql/pglite');
 const db = new PGlite();
 const read = name => readFile(new URL('../../supabase/migrations/'+name,import.meta.url),'utf8');
@@ -15,18 +16,8 @@ create table storage.objects(id uuid primary key,bucket_id text,name text);
 create function storage.foldername(text) returns text[] language sql as $$ select string_to_array($1,'/') $$;
 grant usage on schema auth,public to anon,authenticated;
 `);
-// Historical baseline has forward foreign-key references. Topologically order its
-// unchanged table declarations for the isolated bootstrap (production already exists).
-let baseline = (await read('001_baseline_schema.sql')).replace('create extension if not exists pgcrypto;','');
-const declarations = [...baseline.matchAll(/create table public\.(\w+) \([\s\S]*?\n\);/g)];
-const pending = new Map(declarations.map(m=>[m[1],m[0]])), ordered=[];
-for(const [,declaration] of pending) baseline=baseline.replace(declaration,'');
-while(pending.size){
- const ready=[...pending].find(([,sql])=>[...sql.matchAll(/references public\.(\w+)/g)].every(m=>!pending.has(m[1])));
- assert.ok(ready,'No circular foreign-key dependencies in fixture bootstrap');
- ordered.push(ready[1]);pending.delete(ready[0]);
-}
-baseline=baseline.replace('create or replace function public.set_updated_at()',ordered.join('\n')+'\ncreate or replace function public.set_updated_at()');
+// Reuse the fresh bootstrap's dependency ordering in the isolated permission test.
+const baseline = orderBaseline((await read('001_baseline_schema.sql')).replace('create extension if not exists pgcrypto;',''));
 await db.exec(baseline);
 for(const name of ['002_baseline_rls.sql','004_harden_admin_rls.sql','008_add_posts_deletion_source_compat.sql','026_add_post_pinning.sql','032_anonymous_post_display.sql','20261030174640_protect_account_and_post_management.sql']) await db.exec(await read(name));
 const user='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',admin='33333333-3333-4333-8333-333333333333',unverified='44444444-4444-4444-8444-444444444444';
