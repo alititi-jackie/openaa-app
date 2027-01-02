@@ -43,6 +43,7 @@ export default async function AnalyticsPage({
               </p>
             </div>
             <form
+              key={`${site ?? ""}:${period}`}
               className={`${panel} flex flex-wrap items-end gap-3`}
               action="/admin/analytics"
             >
