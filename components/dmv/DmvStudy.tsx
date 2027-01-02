@@ -112,8 +112,10 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
   const [readFailed, setReadFailed] = useState(false);
   const saving = useRef<Promise<void> | null>(null);
   const generation = useRef(0);
+  const clearedAtRef = useRef<string | null | undefined>(undefined);
+  const clearingRef = useRef(false);
   const flush = useCallback((useKeepalive = false) => {
-    if (!authenticatedRef.current || saving.current) return;
+    if (!authenticatedRef.current || saving.current || clearingRef.current || clearedAtRef.current === undefined) return;
     if (!dirtyRef.current.size && pendingSessionRef.current === undefined) return;
     const epoch = generation.current;
     setSync("pending");
@@ -129,9 +131,10 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
         try {
           const response = await fetch("/api/dmv/state", {
             method: "POST", headers: { "Content-Type": "application/json", "x-dmv-owner": owner },
-            body: JSON.stringify({ states: rows, progress: snapshot === null ? {} : snapshot }),
+            body: JSON.stringify({ states: rows, progress: snapshot === null ? {} : snapshot, clearedAt: clearedAtRef.current }),
             keepalive: useKeepalive,
           });
+          if (response.status === 409) setReadFailed(true);
           if (!response.ok || (await response.json()).ok !== true) throw new Error("sync");
         } catch {
           if (epoch !== generation.current) return;
@@ -175,13 +178,15 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
 
       // 登录确认成功后拉云端状态；这一步失败不改登录状态（避免网络抖动把
       // 已登录用户误显示成未登录），本地数据照常可用，下次交互会再同步。
+      const epoch = generation.current;
       try {
         const stateResponse = await fetch("/api/dmv/state", { headers: { "x-dmv-owner": owner }, credentials: "same-origin" });
         const data = (await stateResponse.json()) as { states?: CloudStateRow[]; clearedAt?: string | null; progress?: unknown };
-        if (cancelled) return;
-        const cloudSession = normalizePracticeSession(data.progress);
-        if (cloudSession) setCloudPracticeSession(cloudSession);
+        if (cancelled || epoch !== generation.current) return;
         if (!stateResponse.ok || !Array.isArray(data.states)) throw new Error("read");
+        clearedAtRef.current = data.clearedAt ?? null;
+        const cloudSession = normalizePracticeSession(data.progress);
+        setCloudPracticeSession(cloudSession);
         const clearedAtMs = data.clearedAt ? Date.parse(data.clearedAt) || 0 : 0;
         const cloud: DmvQuestionStates = {};
         for (const row of data.states) {
@@ -210,9 +215,9 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
         const mergedTuples = Object.entries(merged).map(([id, state]) => tuple(id, state));
         if (mergedTuples.some((item) => !cloudTuples.has(item)) || mergedTuples.length !== cloudTuples.size) {
           for (const id of Object.keys(merged)) dirtyRef.current.add(id);
-          flush();
         }
-      } catch { if (!cancelled) setReadFailed(true); }
+        flush();
+      } catch { if (!cancelled && epoch === generation.current) setReadFailed(true); }
     }
 
     const onVisibility = () => {
@@ -273,7 +278,8 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
   }, [scheduleFlush, owner]);
 
   const clearAllData = useCallback(async () => {
-    if (authenticatedRef.current === null) return false;
+    if (authenticatedRef.current === null || clearingRef.current) return false;
+    clearingRef.current = true;
     if (flushTimerRef.current) window.clearTimeout(flushTimerRef.current);
     generation.current++;
     setSync("idle");
@@ -292,10 +298,19 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
       await saving.current;
       const results = await Promise.allSettled(["state", "attempts"].map(async (endpoint) => {
         const response = await fetch("/api/dmv/" + endpoint, { method: "DELETE", headers: { "x-dmv-owner": owner }, credentials: "same-origin" });
-        return response.ok && (await response.json()).ok === true;
+        const data = await response.json();
+        if (response.ok && data.ok === true && endpoint === "state") {
+          clearedAtRef.current = data.clearedAt ?? null;
+          setReadFailed(false);
+        }
+        return response.ok && data.ok === true;
       }));
-      return results.every((result) => result.status === "fulfilled" && result.value);
+      clearingRef.current = false;
+      const ok = results.every((result) => result.status === "fulfilled" && result.value);
+      if (!ok) setReadFailed(true);
+      return ok;
     }
+    clearingRef.current = false;
     return true;
   }, [owner]);
 

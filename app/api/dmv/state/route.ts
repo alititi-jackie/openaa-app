@@ -67,6 +67,10 @@ export async function GET(request: Request) {
     supabase.from("profiles").select("nickname").eq("id", user.id).maybeSingle(),
   ]);
 
+  if ([statesResult, progressResult, preferenceResult, profileResult].some((result) => result.error)) {
+    return NextResponse.json({ error: "state_read_failed" }, { status: 500 });
+  }
+
   return NextResponse.json({
     authenticated: true,
     states: (statesResult.data ?? []).map((row) => ({
@@ -105,79 +109,33 @@ export async function POST(request: Request) {
 
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "invalid_body" }, { status: 400 });
   const record = body as Record<string, unknown>;
-  if (("states" in record || "progress" in record) && request.headers.get("x-dmv-owner") !== user.id) {
+  if (("states" in record || "progress" in record || request.headers.has("x-dmv-owner")) && request.headers.get("x-dmv-owner") !== user.id) {
     return NextResponse.json({ error: "session_changed" }, { status: 409 });
   }
-  const rawStates = Array.isArray(record.states) ? record.states.slice(0, MAX_STATE_ROWS) : [];
-  const states = rawStates.map(parseStateUpsert).filter((item): item is StateUpsert => item !== null);
-
-  if (states.length > 0) {
-    const { error } = await supabase.from("dmv_question_states").upsert(
-      states.map((state) => ({
-        user_id: user.id,
-        state_code: STATE_CODE,
-        question_key: state.questionKey,
-        is_wrong: state.isWrong,
-        is_favorite: state.isFavorite,
-        correct_streak: state.correctStreak,
-        times_answered: state.timesAnswered,
-        times_correct: state.timesCorrect,
-        updated_at: new Date().toISOString(),
-      })),
-      { onConflict: "user_id,state_code,question_key" },
-    );
-    if (error) {
-      return NextResponse.json({ error: "state_upsert_failed" }, { status: 500 });
-    }
+  if ("states" in record && (!Array.isArray(record.states) || record.states.length > MAX_STATE_ROWS)) {
+    return NextResponse.json({ error: "invalid_states" }, { status: 400 });
   }
-
-  if (record.progress && typeof record.progress === "object" && !Array.isArray(record.progress)) {
-    // 进度快照只存一小份计数数据，超大对象一律拒绝，避免被塞满存储。
-    if (JSON.stringify(record.progress).length > 16384) {
-      return NextResponse.json({ error: "invalid_progress" }, { status: 400 });
-    }
-    const { error } = await supabase.from("dmv_practice_progress").upsert(
-      {
-        user_id: user.id,
-        state_code: STATE_CODE,
-        snapshot: record.progress as Record<string, unknown>,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,state_code" },
-    );
-    if (error) {
-      return NextResponse.json({ error: "progress_upsert_failed" }, { status: 500 });
-    }
+  const rawStates = Array.isArray(record.states) ? record.states : [];
+  const states = rawStates.map(parseStateUpsert);
+  if (states.some((item) => item === null) || new Set(states.map((item) => item?.questionKey)).size !== states.length) {
+    return NextResponse.json({ error: "invalid_states" }, { status: 400 });
   }
-
-  if (record.lang === "zh" || record.lang === "bi" || record.lang === "en") {
-    const { error } = await supabase.from("dmv_user_preferences").upsert(
-      {
-        user_id: user.id,
-        state_code: STATE_CODE,
-        lang: record.lang,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,state_code" },
-    );
-    if (error) {
-      return NextResponse.json({ error: "preference_upsert_failed" }, { status: 500 });
-    }
+  if ("progress" in record && (!record.progress || typeof record.progress !== "object" || Array.isArray(record.progress) || JSON.stringify(record.progress).length > 16384)) {
+    return NextResponse.json({ error: "invalid_progress" }, { status: 400 });
   }
-
-  if (typeof record.shareShowName === "boolean") {
-    const { error } = await supabase.from("dmv_user_preferences").upsert(
-      {
-        user_id: user.id,
-        state_code: STATE_CODE,
-        share_show_name: record.shareShowName,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,state_code" },
-    );
-    if (error) {
-      return NextResponse.json({ error: "preference_upsert_failed" }, { status: 500 });
-    }
+  if (record.clearedAt != null && (typeof record.clearedAt !== "string" || !Number.isFinite(Date.parse(record.clearedAt)))) {
+    return NextResponse.json({ error: "invalid_cleared_at" }, { status: 400 });
+  }
+  const { error } = await supabase.rpc("save_dmv_study_state", {
+    p_owner: user.id,
+    p_states: states,
+    p_progress: record.progress ?? null,
+    p_lang: record.lang === "zh" || record.lang === "bi" || record.lang === "en" ? record.lang : null,
+    p_share_show_name: typeof record.shareShowName === "boolean" ? record.shareShowName : null,
+    p_expected_cleared_at: record.clearedAt ?? null,
+  });
+  if (error) {
+    return NextResponse.json({ error: error.code === "40001" ? "state_cleared" : "state_save_failed" }, { status: error.code === "40001" ? 409 : 500 });
   }
 
   return NextResponse.json({ ok: true });
@@ -197,28 +155,7 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "session_changed" }, { status: 409 });
   }
 
-  const statesDelete = await supabase.from("dmv_question_states").delete().eq("user_id", user.id).eq("state_code", STATE_CODE);
-  if (statesDelete.error) {
-    return NextResponse.json({ error: "state_delete_failed" }, { status: 500 });
-  }
-  const progressDelete = await supabase.from("dmv_practice_progress").delete().eq("user_id", user.id).eq("state_code", STATE_CODE);
-  if (progressDelete.error) {
-    return NextResponse.json({ error: "progress_delete_failed" }, { status: 500 });
-  }
-
-  // 记下清空时间点：其它设备上早于这个时间点的残留状态，合并时一律丢弃。
-  const { error: preferenceError } = await supabase.from("dmv_user_preferences").upsert(
-    {
-      user_id: user.id,
-      state_code: STATE_CODE,
-      cleared_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id,state_code" },
-  );
-  if (preferenceError) {
-    return NextResponse.json({ error: "preference_upsert_failed" }, { status: 500 });
-  }
-
-  return NextResponse.json({ ok: true });
+  const { data, error } = await supabase.rpc("clear_dmv_study_state", { p_owner: user.id });
+  if (error) return NextResponse.json({ error: "state_delete_failed" }, { status: 500 });
+  return NextResponse.json({ ok: true, clearedAt: data });
 }

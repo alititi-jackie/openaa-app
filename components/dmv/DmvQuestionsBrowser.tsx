@@ -231,7 +231,7 @@ export function EmptyDmvState() {
   return (
     <section className="rounded-2xl border border-slate-100 bg-white p-6 text-sm leading-6 text-slate-600 shadow-sm">
       <h2 className="text-lg font-black text-slate-950">题库暂未导入</h2>
-      <p className="mt-2">当前环境没有可用 DMV 题库数据。请先导入已审计题库到 `dmv_questions`，或确认静态题库文件存在。</p>
+      <p className="mt-2">目前没有可用的 DMV 题库，请稍后重试。</p>
     </section>
   );
 }
