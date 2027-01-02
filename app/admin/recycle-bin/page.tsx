@@ -98,6 +98,16 @@ export default function AdminRecycleBinPage({ searchParams }: RecycleBinPageProp
         const imageFilter = activeTab === "image-cleanup" ? normalizeImageCleanupFilter(params?.filter) : "deletable";
 
         const canReadRecycleBin = await hasAdminModule("recycle-bin");
+        if (!canReadRecycleBin) {
+          return (
+            <div className="space-y-4">
+              <AdminTopActions />
+              <AdminPageHeader title="回收站" description="当前管理员没有回收站模块权限。">
+                <AdminPermissionBadge allowed={false} label="recycle-bin" />
+              </AdminPageHeader>
+            </div>
+          );
+        }
         const postData = await getRecycleBinData(postFilter, postType);
         const newsCategoriesResult = activeTab === "news" ? await getNewsCategories() : null;
         const newsData = activeTab === "news" ? await getRecycleBinNewsData(newsFilter, newsCategory) : null;
@@ -109,17 +119,6 @@ export default function AdminRecycleBinPage({ searchParams }: RecycleBinPageProp
               page: normalizePage(params?.page),
             })
           : null;
-
-        if (!canReadRecycleBin) {
-          return (
-            <div className="space-y-4">
-              <AdminTopActions />
-              <AdminPageHeader title="回收站" description="当前管理员没有回收站模块权限。">
-                <AdminPermissionBadge allowed={false} label="recycle-bin" />
-              </AdminPageHeader>
-            </div>
-          );
-        }
 
         const navigationData = activeTab === "navigation" ? await getAdminNavigationRecycleBinData("links") : null;
         const adRecycleData = activeTab === "ads" ? await getAdminAdRecycleBinData() : null;

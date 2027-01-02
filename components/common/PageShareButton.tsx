@@ -1,5 +1,7 @@
 "use client";
 
+import { shareLink } from "@/lib/utils/shareLink";
+
 import { StatusToast, useStatusToast } from "./StatusToast";
 import { type ReactNode } from "react";
 import { canonicalUrl } from "@/lib/seo/siteConfig";
@@ -33,20 +35,10 @@ export function PageShareButton({
     const url = buildUrl(path);
     const shareData = { title, text, url };
 
-    if (navigator.share) {
-      const shared = await navigator
-        .share(shareData)
-        .then(() => true)
-        .catch(() => false);
-      if (shared) return;
-    }
-
-    const copied = await navigator.clipboard
-      ?.writeText(url)
-      .then(() => true)
-      .catch(() => false);
+    const result = await shareLink(shareData);
+    if (result === "shared" || result === "cancelled") return;
     showToast(
-      copied ? "链接已复制，可以发送给朋友" : "复制失败，请手动复制链接",
+      result === "copied" ? "链接已复制，可以发送给朋友" : "复制失败，请手动复制链接",
     );
   }
 

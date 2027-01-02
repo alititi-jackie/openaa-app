@@ -1,12 +1,14 @@
 "use server";
 
+import { validateImageFile } from "@/lib/utils/validateImageFile";
+
 import { revalidatePath } from "next/cache";
 import { hasAdminExemption } from "@/lib/permissions/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { detailPayloadForForm, postCategoryForForm, postModeForForm, postPriceForForm, postTitleForForm } from "./adapters";
 import { DEFAULT_CITY_SLUG, POST_TYPE_TO_ROUTE } from "./constants";
 import { postHref } from "./formMappers";
-import { isPostImageEnabled, POST_IMAGE_CONFIG, postImageExtension } from "./imageConfig";
+import { isPostImageEnabled, POST_IMAGE_CONFIG } from "./imageConfig";
 import type { PostFormActionResult, PostFormValues, UploadedImageInput } from "./formTypes";
 import type { PostStatus, PostType } from "./types";
 import { shouldReviewPost, validatePostForm } from "./validators";
@@ -543,10 +545,11 @@ export async function uploadPostImage(postId: string, postType: PostType, file: 
     return { ok: false, message: "该类型暂不支持图片上传。" };
   }
 
-  const extension = postImageExtension(file?.type);
-  if (!file || file.size <= 0 || file.size > POST_IMAGE_CONFIG.maxUploadBytes || !extension) {
+  const validation = await validateImageFile(file, POST_IMAGE_CONFIG.maxUploadBytes);
+  if (!file || !validation.ok) {
     return { ok: false, message: "请上传 5MB 以内的 JPG、PNG 或 WebP 图片。" };
   }
+  const extension = validation.extension;
 
   const context = await getWriteContext();
   if (!context.ok) return { ok: false, message: context.error };
