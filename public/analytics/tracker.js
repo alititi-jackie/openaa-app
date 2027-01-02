@@ -5,9 +5,13 @@
   window.__openaaAnalytics = true;
   var sites = [
     "openaa.com",
+    "go.openaa.com",
+    "en.openaa.com",
+    "nav.openaa.com",
     "dmv.openaa.com",
     "tools.openaa.com",
-    "go.openaa.com",
+    "box.openaa.com",
+    "number.openaa.com",
   ];
   if (location.protocol !== "https:" || sites.indexOf(location.hostname) < 0)
     return;

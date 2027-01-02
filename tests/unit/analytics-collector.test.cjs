@@ -70,3 +70,20 @@ test('tracker transmits only referrer origin, not path or query', () => {
   context.location.pathname = '/ca'; context.history.pushState(); flush();
   assert.equal(requests[1].body.referrer, 'https://dmv.openaa.com');
 });
+
+
+test('all eight approved family hosts match the receiver and tracker, others stay excluded', () => {
+  const family = JSON.parse(fs.readFileSync('data/openaa-family.json','utf8'));
+  assert.equal(family.length, 8);
+  for (const site of family) {
+    const origin = new URL(site.url).origin;
+    const id = site.id === 'main' ? 'openaa' : site.id;
+    assert.equal(siteFromOrigin(origin), id);
+    const { requests } = browser({ hostname: new URL(origin).hostname });
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].options.credentials, id === 'openaa' ? 'same-origin' : 'omit');
+  }
+  assert.equal(siteFromOrigin('https://domains.openaa.com'), null);
+  assert.equal(browser({ hostname: 'domains.openaa.com' }).requests.length, 0);
+  assert.equal(browser({ hostname: 'en.openaa.com.evil.com' }).requests.length, 0);
+});

@@ -16,7 +16,7 @@ create function public.has_admin_permission(text) returns boolean language sql a
 create function public.has_admin_module(text) returns boolean language sql as $$ select current_setting('test.module',true) = 'yes' $$;
 grant usage on schema public to authenticated, anon;
 `);
-for (const name of ['025_add_site_page_views.sql','030_analytics_summary.sql','031_restrict_page_view_inserts.sql','033_unified_analytics.sql','202701010001_dashboard_user_activity.sql']) {
+for (const name of ['025_add_site_page_views.sql','030_analytics_summary.sql','031_restrict_page_view_inserts.sql','033_unified_analytics.sql','202701010001_dashboard_user_activity.sql','202701010002_extend_family_analytics.sql']) {
   await db.exec(await readFile(new URL('../../supabase/migrations/'+name, import.meta.url),'utf8'));
 }
 await db.exec(`set test.admin = 'yes';
@@ -91,4 +91,23 @@ await assert.rejects(userActivity('login'), /User management permission required
 await db.exec('reset role; set role anon');
 await assert.rejects(userActivity());
 console.log('PASS: main-site user activity, logged-in dedupe, anonymous split, pagination, privacy and permissions');
+// Four additional family sites use the same table and reporting RPC; unknown sites are rejected.
+await db.exec("reset role; set test.admin = 'yes'; set test.users = 'yes'; set test.module = 'yes'");
+for (const site of ['en','nav','box','number']) {
+  await db.query("insert into site_page_views(path,visitor_id,site,created_at) values('/family','same-browser',$1,now()-interval '1 millisecond')",[site]);
+}
+await assert.rejects(db.query("insert into site_page_views(path,visitor_id,site) values('/family','same-browser','domains')"));
+await db.exec('set role authenticated');
+for (const site of ['en','nav','box','number']) {
+  const item = await report(site,'7');
+  assert.equal(item.views,1);
+  assert.equal(item.visitors,1);
+  assert.equal(item.sites[0].label,site);
+  assert.equal(item.pages[0].path,'/family');
+}
+const familyReport = await report(null,'7');
+assert.equal(familyReport.sites.filter(row=>['en','nav','box','number'].includes(row.label)).length,4);
+await assert.rejects(report('domains'));
+assert.equal((await userActivity('summary')).todayActiveUsers,1);
+console.log('PASS: all eight family sites, filtered detail and main-site activity isolation');
 await db.close();
