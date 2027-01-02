@@ -9,6 +9,7 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminTopActions } from "@/components/admin/AdminTopActions";
 import { NewsAdminManager, NewsAdminPermissions } from "@/components/news/NewsAdminForm";
 import { getAdminNewsData } from "@/features/news/queries";
+import { ADMIN_NEWS_LIMIT } from "@/features/news/constants";
 import { hasAdminModule } from "@/lib/permissions/admin";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
@@ -21,7 +22,12 @@ export const metadata = buildPageMetadata({
   noIndex: true,
 });
 
-export default function AdminNewsPage() {
+export default async function AdminNewsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; category?: string; page?: string }> }) {
+  const params = await searchParams;
+  const q = typeof params.q === "string" ? params.q.trim().replace(/[%,()\\"]/g, " ").replace(/\s+/g, " ").slice(0, 80) : "";
+  const status = params.status === "draft" || params.status === "published" || params.status === "hidden" ? params.status : "all";
+  const categoryId = typeof params.category === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.category) ? params.category : undefined;
+  const page = Math.max(1, Math.min(10000, Math.floor(Number(params.page)) || 1));
   return (
     <AdminAuthGate>
       {async () => {
@@ -35,7 +41,7 @@ export default function AdminNewsPage() {
           );
         }
 
-        const [data, viewConfig] = await Promise.all([getAdminNewsData(), readNewsViewSettings()]);
+        const [data, viewConfig] = await Promise.all([getAdminNewsData({ q, status, categoryId, page }), readNewsViewSettings()]);
         const canRead = data.permissions.viewNews || data.permissions.createNews || data.permissions.editNews || data.permissions.publishNews || data.permissions.deleteNews;
 
         if (!canRead && !data.permissions.manageNewsCategories) {
@@ -65,7 +71,7 @@ export default function AdminNewsPage() {
 
             <NewsViewSettings initial={viewConfig.settings} available={viewConfig.ok} canEdit={data.permissions.publishNews} />
 
-            <NewsAdminManager posts={data.posts} categories={data.categories} categoryCounts={data.categoryCounts} permissions={data.permissions} />
+            <NewsAdminManager key={JSON.stringify([q, status, categoryId, page])} posts={data.posts} categories={data.categories} categoryCounts={data.categoryCounts} permissions={data.permissions} filters={{ q, status, categoryId: categoryId ?? "all", page }} total={data.postTotal} pageSize={ADMIN_NEWS_LIMIT} />
           </div>
         );
       }}

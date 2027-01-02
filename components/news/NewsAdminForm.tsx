@@ -1,6 +1,7 @@
 "use client";
 
 import type { Dispatch, ReactNode, SetStateAction } from "react";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Eye, Pencil, Pin, PinOff, Plus, Trash2 } from "lucide-react";
 import { AdminActionButton } from "@/components/admin/AdminActionButton";
@@ -67,18 +68,32 @@ export function NewsAdminManager({
   categories,
   categoryCounts,
   permissions,
+  filters,
+  total,
+  pageSize,
 }: {
   posts: AdminNewsPost[];
   categories: NewsCategory[];
   categoryCounts: AdminNewsCategoryCounts;
   permissions: AdminNewsPermissions;
+  filters: { q: string; status: NewsStatus | "all"; categoryId: string; page: number };
+  total: number;
+  pageSize: number;
 }) {
   const [localPosts, setLocalPosts] = useState<LocalPost[]>(posts);
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<NewsStatus | "all">("all");
-  const [categoryFilter, setCategoryFilter] = useState("all");
+  const { q: query, status: statusFilter, categoryId: categoryFilter, page } = filters;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  function pageHref(target: number) {
+    const params = new URLSearchParams();
+    if (query) params.set("q", query);
+    if (statusFilter !== "all") params.set("status", statusFilter);
+    if (categoryFilter !== "all") params.set("category", categoryFilter);
+    if (target > 1) params.set("page", String(target));
+    const search = params.toString();
+    return `/admin/news${search ? `?${search}` : ""}`;
+  }
   const canRead = permissions.viewNews || permissions.createNews || permissions.editNews || permissions.publishNews || permissions.deleteNews;
 
   const visiblePosts = useMemo(() => {
@@ -130,9 +145,9 @@ export function NewsAdminManager({
         <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
           <h2 className="text-lg font-black text-slate-950">筛选新闻</h2>
           <NewsCategoryCountBar categories={categories} counts={categoryCounts} />
-          <div className="mt-4 grid gap-3 md:grid-cols-3">
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索标题或 slug" className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 outline-none focus:border-blue-500" />
-            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as NewsStatus | "all")} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 outline-none focus:border-blue-500">
+          <form action="/admin/news" method="get" className="mt-4 grid gap-3 md:grid-cols-4">
+            <input name="q" defaultValue={query} maxLength={80} placeholder="搜索标题或 slug" aria-label="搜索标题或 slug" className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 outline-none focus:border-blue-500" />
+            <select name="status" aria-label="状态" defaultValue={statusFilter} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 outline-none focus:border-blue-500">
               <option value="all">全部状态</option>
               {statusOptions.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -140,18 +155,19 @@ export function NewsAdminManager({
                 </option>
               ))}
             </select>
-            <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 outline-none focus:border-blue-500">
+            <select name="category" aria-label="分类" defaultValue={categoryFilter} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 outline-none focus:border-blue-500">
               <option value="all">全部分类</option>
               {categories.flatMap((category) => (category.id ? [<option key={category.id} value={category.id}>{category.name}</option>] : []))}
             </select>
-          </div>
+            <button type="submit" className="min-h-10 rounded-xl bg-blue-50 px-3 text-sm font-bold text-blue-700">筛选</button>
+          </form>
         </section>
       ) : null}
 
       {canRead ? (
         <section className="bg-white">
           <h2 className="text-lg font-black text-slate-950">新闻列表</h2>
-          <p className="mt-1 text-sm leading-6 text-slate-600">按前台展示顺序排列：有效置顶优先，其次置顶排序、发布时间和创建时间。</p>
+          <p className="mt-1 text-sm leading-6 text-slate-600">按前台展示顺序排列：有效置顶优先，其次置顶排序、发布时间和创建时间。共 {total} 条，每页 {pageSize} 条。</p>
         </section>
       ) : null}
 
@@ -178,6 +194,17 @@ export function NewsAdminManager({
             ))
           )}
         </div>
+      ) : null}
+
+      {canRead && (pageCount > 1 || page > 1) ? (
+        <nav aria-label="新闻管理分页" className="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <span>第 {page} / {pageCount} 页</span>
+          <div className="flex gap-3">
+            {page > 1 ? <Link prefetch={false} href={pageHref(1)} className="font-semibold text-blue-700">首页</Link> : null}
+            {page > 1 ? <Link prefetch={false} href={pageHref(page - 1)} className="font-semibold text-blue-700">上一页</Link> : null}
+            {page < pageCount ? <Link prefetch={false} href={pageHref(page + 1)} className="font-semibold text-blue-700">下一页</Link> : null}
+          </div>
+        </nav>
       ) : null}
 
       <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
