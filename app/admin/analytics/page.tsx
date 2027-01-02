@@ -156,6 +156,7 @@ export default async function AnalyticsPage({
                 </section>
                 <section className={panel}>
                   <h2 className="mb-3 font-bold">各站点对比</h2>
+                  <p className="mb-2 text-xs text-slate-500">— 表示所选时段暂无采集记录；新站从正式接入起统计。</p>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
                       <thead>
@@ -177,9 +178,11 @@ export default async function AnalyticsPage({
                                 key={key}
                                 className="border-t border-slate-100"
                               >
-                                <td className="py-2">{item.name}</td>
-                                <td>{number(row?.views ?? 0)}</td>
-                                <td>{number(row?.visitors ?? 0)}</td>
+                                <td className="py-2">
+                                  <Link prefetch={false} href={`/admin/analytics?site=${key}&period=${period}`} className="font-semibold text-blue-700">{item.name}</Link>
+                                </td>
+                                <td>{row ? number(row.views) : "—"}</td>
+                                <td>{row ? number(row.visitors) : "—"}</td>
                               </tr>
                             );
                           })}

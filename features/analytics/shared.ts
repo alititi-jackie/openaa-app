@@ -1,8 +1,12 @@
 export const ANALYTICS_SITES = {
   openaa: { name: "OpenAA", origin: "https://openaa.com" },
-  dmv: { name: "DMV", origin: "https://dmv.openaa.com" },
-  tools: { name: "Tools", origin: "https://tools.openaa.com" },
-  go: { name: "Go", origin: "https://go.openaa.com" },
+  go: { name: "Go搜索", origin: "https://go.openaa.com" },
+  en: { name: "EN英语", origin: "https://en.openaa.com" },
+  nav: { name: "Nav导航", origin: "https://nav.openaa.com" },
+  dmv: { name: "DMV题库", origin: "https://dmv.openaa.com" },
+  tools: { name: "Tools工具", origin: "https://tools.openaa.com" },
+  box: { name: "Box百宝箱", origin: "https://box.openaa.com" },
+  number: { name: "Number手机靓号", origin: "https://number.openaa.com" },
 } as const;
 export type AnalyticsSite = keyof typeof ANALYTICS_SITES;
 

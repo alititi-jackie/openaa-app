@@ -43,7 +43,7 @@ export async function getUnifiedAnalytics(
   if (error || !data || !Array.isArray(data.daily)) {
     return {
       data: null,
-      error: "流量统计暂时无法读取，请检查数据库迁移 033 和管理员权限。",
+      error: "流量统计暂时无法读取，请检查数据库流量统计迁移和管理员权限。",
     };
   }
   return { data: data as AnalyticsReport, error: null };

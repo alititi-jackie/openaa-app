@@ -6,7 +6,7 @@
 admin gate, row-level security and atomic rate limiter. No new analytics database or
 public read API. The original dashboard remains OpenAA-only.
 
-- Four sites: OpenAA, DMV, Tools, Go; explicit HTTPS origin allowlist.
+- Eight sites: OpenAA, Go, EN, Nav, DMV, Tools, Box, Number; explicit HTTPS origin allowlist.
 - Today / yesterday / last 7 / last 30 calendar days in America/New_York.
 - PV, per-site distinct browser UV, daily zero-filled trends, Top 50 pages,
   referring host, device, browser, OS, country and region.
@@ -34,7 +34,7 @@ The existing rate-limit table uses IP for abuse control; analytics rows do not
 store IP. Origin checks do not authenticate arbitrary HTTP clients: bots can
 forge requests. UUID event IDs make duplicate submissions idempotent.
 
-The SDK only runs on the four production hosts. Vercel preview collectors skip
+The SDK only runs on the eight production hosts. Vercel preview collectors skip
 writes. Preview deployments therefore do not inflate production traffic.
 
 ## Rollout / environment verification
@@ -75,3 +75,6 @@ The old post component is display-only. The collector dispatches `openaa:page-vi
 ## Dashboard user activity (phase 1)
 
 Apply `202701010001_dashboard_user_activity.sql` before deploying the dashboard. It adds one read-only SECURITY INVOKER RPC, with explicit active-admin, users-module and view_users checks; no tables, tracker requests or new personal data. Today login and new users use profile timestamps; active registered users use distinct main-site authenticated page-view user IDs (not logins), with New York calendar days. Online retains the existing five-minute page-view proxy and includes anonymous browser identifiers counted separately, never returned to the UI. Counts can change between initial overview and drill-down; details show the fresh count and timestamp. Lists are fetched only when requested, 20 per page; no heartbeat/polling. Total users links to existing user management; user counts are hidden if the user-management permission is missing. If the RPC is not deployed, traffic statistics continue and user activity is explicitly unavailable. The analytics DB integration test covers the RPC, boundaries, deduplication, site separation and direct RPC permission checks.
+
+## Eight-site rollout (2027-01-01)
+Apply `202701010002_extend_family_analytics.sql` before deploying the expanded receiver; then release the EN, Nav, Box and Number shared-layout script and privacy notice changes. No new tables, historical backfill, or heartbeat. Verify actual production requests for each new host and main-site user activity isolation. Nav retains strict CSP with exact analytics script and receiver URLs allowed. The site registry order matches data/openaa-family.json, with `main` mapped to `openaa`.
