@@ -7,7 +7,7 @@ export const DMV_PRACTICE_PROGRESS_KEY = "openaa_dmv_practice_progress";
 export const DMV_PRACTICE_RESULT_KEY = "openaa_dmv_practice_result";
 export const DMV_EXAM_RESULT_KEY = "openaa_dmv_exam_result";
 export const DMV_QUESTION_STATES_KEY = "openaa_dmv_question_states_v1";
-const DMV_CLEAR_GENERATION_KEY = "openaa_dmv_clear_generation";
+export const DMV_CLEAR_GENERATION_KEY = "openaa_dmv_clear_generation";
 
 export type StoredExamResult = {
   total: number;
@@ -47,8 +47,17 @@ export function readClearGeneration(owner: string): number | null {
   } catch { return null; }
 }
 
+// Another tab may finish a clear while an earlier GET is still in flight.
 export function saveClearGeneration(owner: string, value: number) {
-  try { window.localStorage.setItem(studyKey(owner, DMV_CLEAR_GENERATION_KEY), String(value)); } catch {}
+  try {
+    if (value >= (readClearGeneration(owner) ?? 0)) {
+      window.localStorage.setItem(studyKey(owner, DMV_CLEAR_GENERATION_KEY), String(value));
+    }
+  } catch {}
+}
+
+export function hasNewerClearGeneration(owner: string, observed: number | null): boolean {
+  return (readClearGeneration(owner) ?? 0) > (observed ?? 0);
 }
 
 function parseQuestionState(value: unknown): DmvQuestionState {

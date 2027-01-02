@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   studyKey,
+  DMV_CLEAR_GENERATION_KEY,
   DMV_EXAM_RESULT_KEY,
   DMV_PRACTICE_PROGRESS_KEY,
   DMV_PRACTICE_RESULT_KEY,
@@ -11,6 +12,7 @@ import {
   practiceSessionAfterClear,
   readPracticeSession,
   readClearGeneration,
+  hasNewerClearGeneration,
   saveClearGeneration,
   readQuestionStates,
   recordAnswerInStates,
@@ -121,13 +123,29 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
   const generation = useRef(0);
   const clearedAtRef = useRef<string | null | undefined>(undefined);
   const clearingRef = useRef(false);
+  const observedClearRef = useRef<number | null>(null);
+  const reloadingRef = useRef(false);
+  // The storage key is shared by tabs, but each mounted provider owns its
+  // original state and practice snapshot. Never write those under a newer clear.
+  const allowCurrentGeneration = useCallback(() => {
+    if (reloadingRef.current) return false;
+    if (!hasNewerClearGeneration(owner, observedClearRef.current)) return true;
+    reloadingRef.current = true;
+    generation.current++;
+    if (flushTimerRef.current) window.clearTimeout(flushTimerRef.current);
+    dirtyRef.current.clear();
+    pendingSessionRef.current = undefined;
+    window.location.reload();
+    return false;
+  }, [owner]);
   const flush = useCallback((useKeepalive = false) => {
-    if (!authenticatedRef.current || saving.current || clearingRef.current || clearedAtRef.current === undefined) return;
+    if (!allowCurrentGeneration() || !authenticatedRef.current || saving.current || clearingRef.current || clearedAtRef.current === undefined) return;
     if (!dirtyRef.current.size && pendingSessionRef.current === undefined) return;
     const epoch = generation.current;
     setSync("pending");
     const drain = async () => {
       while (epoch === generation.current && (dirtyRef.current.size || pendingSessionRef.current !== undefined)) {
+        if (!allowCurrentGeneration()) return;
         // Match the API's per-request limit. Edits made in flight stay in the next batch.
         const ids = [...dirtyRef.current].slice(0, 300);
         const snapshot = pendingSessionRef.current;
@@ -154,7 +172,7 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
       if (epoch === generation.current) setSync("saved");
     };
     saving.current = drain().finally(() => { saving.current = null; });
-  }, [owner]);
+  }, [owner, allowCurrentGeneration]);
 
   const scheduleFlush = useCallback(() => {
     if (authenticatedRef.current) setSync("pending");
@@ -172,7 +190,13 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
 
   useEffect(() => {
     let cancelled = false;
+    observedClearRef.current = readClearGeneration(owner);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === studyKey(owner, DMV_CLEAR_GENERATION_KEY)) allowCurrentGeneration();
+    };
+    window.addEventListener("storage", onStorage);
     const timer = window.setTimeout(() => {
+      if (!allowCurrentGeneration()) return;
       const local = readQuestionStates(owner);
       statesRef.current = local;
       setStates(local);
@@ -189,13 +213,15 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
       try {
         const stateResponse = await fetch("/api/dmv/state", { headers: { "x-dmv-owner": owner }, credentials: "same-origin" });
         const data = (await stateResponse.json()) as { states?: CloudStateRow[]; clearedAt?: string | null; progress?: unknown };
-        if (cancelled || epoch !== generation.current) return;
+        if (cancelled || epoch !== generation.current || !allowCurrentGeneration()) return;
         if (!stateResponse.ok || !Array.isArray(data.states)) throw new Error("read");
         clearedAtRef.current = data.clearedAt ?? null;
         const clearedAtMs = data.clearedAt ? Date.parse(data.clearedAt) || 0 : 0;
         const localGeneration = readClearGeneration(owner);
         const staleGeneration = localGeneration !== null && localGeneration < clearedAtMs;
+        observedClearRef.current = clearedAtMs;
         saveClearGeneration(owner, clearedAtMs);
+        if (!allowCurrentGeneration()) return;
         // A previously synced device belongs to the old clear generation even
         // if it was edited offline afterwards. Do not merge that cache back.
         const cutoff = staleGeneration ? Math.max(clearedAtMs, Date.now()) : clearedAtMs;
@@ -256,12 +282,15 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
       if (flushTimerRef.current) window.clearTimeout(flushTimerRef.current);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("beforeunload", onUnload);
+      window.removeEventListener("storage", onStorage);
     };
-  }, [flush, owner, authenticated]);
+  }, [flush, owner, authenticated, allowCurrentGeneration]);
 
   const recordAnswer = useCallback(
     (id: string, correct: boolean) => {
+      if (!allowCurrentGeneration()) return;
       setStates((previous) => {
+        if (!allowCurrentGeneration()) return previous;
         const next = recordAnswerInStates(previous, id, correct);
         statesRef.current = next;
         saveQuestionStates(owner, next);
@@ -270,12 +299,14 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
       dirtyRef.current.add(id);
       scheduleFlush();
     },
-    [scheduleFlush, owner],
+    [scheduleFlush, owner, allowCurrentGeneration],
   );
 
   const toggleFavorite = useCallback(
     (id: string) => {
+      if (!allowCurrentGeneration()) return;
       setStates((previous) => {
+        if (!allowCurrentGeneration()) return previous;
         const next = toggleFavoriteInStates(previous, id);
         statesRef.current = next;
         saveQuestionStates(owner, next);
@@ -284,11 +315,13 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
       dirtyRef.current.add(id);
       scheduleFlush();
     },
-    [scheduleFlush, owner],
+    [scheduleFlush, owner, allowCurrentGeneration],
   );
 
   const clearWrong = useCallback(() => {
+    if (!allowCurrentGeneration()) return;
     setStates((previous) => {
+      if (!allowCurrentGeneration()) return previous;
       const next: DmvQuestionStates = {};
       for (const [id, state] of Object.entries(previous)) {
         next[id] = state.wrong ? { ...state, wrong: false, streak: 0, updatedAt: Date.now() } : state;
@@ -299,10 +332,10 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
       return next;
     });
     scheduleFlush();
-  }, [scheduleFlush, owner]);
+  }, [scheduleFlush, owner, allowCurrentGeneration]);
 
   const clearAllData = useCallback(async () => {
-    if (authenticatedRef.current === null || clearingRef.current) return false;
+    if (!allowCurrentGeneration() || authenticatedRef.current === null || clearingRef.current) return false;
     clearingRef.current = true;
     if (flushTimerRef.current) window.clearTimeout(flushTimerRef.current);
     generation.current++;
@@ -326,7 +359,12 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
         if (response.ok && data.ok === true && endpoint === "state") {
           clearedAtRef.current = data.clearedAt ?? null;
           const cutoff = typeof data.clearedAt === "string" ? Date.parse(data.clearedAt) || 0 : 0;
+          observedClearRef.current = cutoff;
           saveClearGeneration(owner, cutoff);
+          // Prevent another pre-clear tab write made before the DELETE response
+          // from surviving in the shared cache.
+          saveQuestionStates(owner, {});
+          removePracticeSession(owner);
           setLocalResumeCutoff(Math.max(cutoff, Date.now()));
           setReadFailed(false);
         }
@@ -339,10 +377,11 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
     }
     clearingRef.current = false;
     return true;
-  }, [owner]);
+  }, [owner, allowCurrentGeneration]);
 
   // 练习会话快照：本机立即存，登录时防抖同步到账号（断点续练跨设备可用）。
   const savePracticeSession = useCallback((session: DmvPracticeSession | null) => {
+    if (!allowCurrentGeneration() || clearingRef.current) return;
     if (session) {
       persistPracticeSession(owner, session);
     } else {
@@ -352,17 +391,17 @@ export function DmvStudyProvider({ children, owner }: { children: ReactNode; own
     if (authenticatedRef.current !== true) return;
     pendingSessionRef.current = session;
     scheduleFlush();
-  }, [scheduleFlush, owner]);
+  }, [scheduleFlush, owner, allowCurrentGeneration]);
 
   const recordExamAttempt = useCallback((attempt: DmvExamAttemptInput) => {
-    if (authenticatedRef.current !== true) return;
+    if (!allowCurrentGeneration() || clearingRef.current || authenticatedRef.current !== true) return;
     void fetch("/api/dmv/attempts", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-dmv-owner": owner },
       body: JSON.stringify(attempt),
       keepalive: true,
     }).catch(() => {});
-  }, [owner]);
+  }, [owner, allowCurrentGeneration]);
 
   const value = useMemo<DmvStudyContextValue>(() => {
     const wrongIds = Object.entries(states).filter(([, state]) => state.wrong).map(([id]) => id);
