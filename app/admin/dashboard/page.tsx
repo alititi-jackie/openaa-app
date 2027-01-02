@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
+import { DashboardUserStats } from "@/components/analytics/DashboardUserStats";
 import { AdminAuthGate } from "@/components/admin/AdminAuthGate";
 import { AdminCurrentAccountCard } from "@/components/admin/AdminCurrentAccountCard";
 import { AdminTopActions } from "@/components/admin/AdminTopActions";
@@ -116,15 +117,6 @@ function groupVisibleModules(modules: AdminModule[]): AdminEntryGroup[] {
 }
 
 function SiteAnalyticsCard({ summary }: { summary: SiteAnalyticsSummary }) {
-  const stats = [
-    { label: "今日访问人数", value: summary.todayVisitors },
-    { label: "今日浏览量", value: summary.todayViews },
-    { label: "今日登录用户", value: summary.todayLogins },
-    { label: "当前在线", value: summary.activeVisitors },
-    { label: "今日新增用户", value: summary.todayNewUsers },
-    { label: "总用户数", value: summary.totalUsers },
-  ];
-
   return (
     <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -142,14 +134,7 @@ function SiteAnalyticsCard({ summary }: { summary: SiteAnalyticsSummary }) {
         </p>
       ) : null}
 
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        {stats.map((item) => (
-          <div key={item.label} className="rounded-xl bg-slate-50 px-3 py-2 ring-1 ring-slate-100">
-            <p className="text-xs font-bold text-slate-500">{item.label}</p>
-            <p className="mt-1 text-xl font-black text-slate-950">{item.value}</p>
-          </div>
-        ))}
-      </div>
+      <DashboardUserStats summary={summary} />
 
       <details className="group mt-4 rounded-xl border border-slate-100 bg-slate-50 p-3">
         <summary className="flex min-h-7 cursor-pointer list-none items-center justify-between gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 [&::-webkit-details-marker]:hidden">

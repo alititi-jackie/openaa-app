@@ -2,6 +2,8 @@ import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { newYorkDayStart } from "./timeZone";
+import { hasAdminModulePermission } from "@/lib/permissions/admin";
+import type { UserActivitySummary } from "./userActivity";
 
 export type PopularPageItem = {
   path: string;
@@ -16,10 +18,9 @@ export type SiteAnalyticsSummary = {
   error?: string;
   todayViews: number;
   todayVisitors: number;
-  todayLogins: number;
-  todayNewUsers: number;
+  userActivity: UserActivitySummary | null;
+  userActivityUnavailable: boolean;
   activeVisitors: number;
-  totalUsers: number;
   sevenDayVisitors: number;
   popularPages: PopularPageItem[];
 };
@@ -35,27 +36,17 @@ export async function getSiteAnalyticsSummary(): Promise<SiteAnalyticsSummary> {
   const sevenDaysAgo = newYorkDayStart(now, 6);
   const activeSince = new Date(now.getTime() - 5 * 60 * 1000).toISOString();
 
-  const [
-    analyticsResult,
-    todayLoginsResult,
-    todayNewUsersResult,
-    totalUsersResult,
-  ] = await Promise.all([
+  const canViewUsers = await hasAdminModulePermission("users", "view_users");
+  const [analyticsResult, userActivityResult] = await Promise.all([
     supabase.rpc("get_site_analytics_summary", {
       p_today_start: todayStart,
       p_seven_day_start: sevenDaysAgo,
       p_active_since: activeSince,
     }),
-    supabase.from("profiles").select("id", { count: "exact", head: true }).gte("last_login_at", todayStart),
-    supabase.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", todayStart),
-    supabase.from("profiles").select("id", { count: "exact", head: true }),
+    canViewUsers ? supabase.rpc("get_dashboard_user_activity", { p_kind: "summary", p_page: 1 }) : Promise.resolve(null),
   ]);
 
-  const firstError =
-    analyticsResult.error ??
-    todayLoginsResult.error ??
-    todayNewUsersResult.error ??
-    totalUsersResult.error;
+  const firstError = analyticsResult.error;
 
   if (firstError) {
     return emptySummary("error", "访问统计读取失败，请检查数据库连接与统计表权限。");
@@ -72,9 +63,8 @@ export async function getSiteAnalyticsSummary(): Promise<SiteAnalyticsSummary> {
     todayVisitors: analytics.todayVisitors,
     activeVisitors: analytics.activeVisitors,
     sevenDayVisitors: analytics.sevenDayVisitors,
-    todayLogins: todayLoginsResult.count ?? 0,
-    todayNewUsers: todayNewUsersResult.count ?? 0,
-    totalUsers: totalUsersResult.count ?? 0,
+    userActivity: userActivityResult && !userActivityResult.error ? userActivityResult.data as UserActivitySummary : null,
+    userActivityUnavailable: canViewUsers && (!userActivityResult?.data || Boolean(userActivityResult.error)),
     popularPages: analytics.popularPages.map((page) => ({ ...page, title: normalizePageTitle(page.title) })),
   };
 }
@@ -85,10 +75,9 @@ function emptySummary(state: SiteAnalyticsSummary["state"], error?: string): Sit
     error,
     todayViews: 0,
     todayVisitors: 0,
-    todayLogins: 0,
-    todayNewUsers: 0,
+    userActivity: null,
+    userActivityUnavailable: false,
     activeVisitors: 0,
-    totalUsers: 0,
     sevenDayVisitors: 0,
     popularPages: [],
   };

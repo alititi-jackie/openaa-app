@@ -23,6 +23,7 @@ jobs:
       - run: node tests/integration/personal-ledger.mjs
       - run: node tests/integration/ledger-workbook.mjs
       - run: npm run test:content-views
+      - run: node tests/integration/analytics-db.mjs
       - run: npm audit --omit=dev
       - run: npm run lint
       - run: npm run typecheck
