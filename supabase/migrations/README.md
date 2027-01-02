@@ -23,13 +23,20 @@
 
 新迁移由 Supabase CLI 的 `migration new` 创建；不要改写已部署文件冒充新的变更。记录目标环境实际应用的版本，确保仓库文件名与迁移历史一致。若环境存在未入库的变更，先处理差异，不能用重放 baseline 解决。
 
-## 全新数据库的已知限制
+## 全新数据库（仅隔离环境）
 
-历史 `001_baseline_schema.sql` 包含前向外键引用：例如 `site_settings` 引用稍后才创建的 `profiles`；还存在其它表的先后依赖。因此不能承诺直接按文件顺序运行即可全新建库。
+历史 `001_baseline_schema.sql` 包含前向外键引用。保留该文件及全部历史迁移不变，由独立工具按外键依赖重排完整表定义，其他 SQL 不变。
 
-[权限测试](../../tests/integration/account-post-permissions.mjs) 为隔离实例重排不变的表定义，以便验证实际RLS和触发器；它没有修复原始baseline，也没有证明完整生产初始化链已通过。
+```bash
+node scripts/prepare-fresh-database.mjs --isolated-output /path/to/new-directory
+node tests/integration/fresh-database.mjs
+```
 
-全新环境应先修正并评审建库依赖、种子内容与迁移历史方案，在空的隔离数据库验证完整过程后再采用。这个工作与已运行生产库的增量更新分开处理。
+工具只生成文件，不连接数据库；目标目录必须不存在。使用已初始化 Auth/Storage 的空 Supabase 隔离项目，人工审查种子后再按生成目录中的文件顺序执行。**历史种子仍包含演示及导入内容，不能无审查用于正式空白上线，更不能在现有生产库重放。**
+
+CI 使用 PGlite 在空的 PostgreSQL 实例内模拟 Auth/Storage 前置结构，逐个执行完整迁移链，核对核心表、默认城市及 DMV 函数。该测试不等同于真实 Supabase Auth、Storage 服务验收；生产迁移历史必须另行核对。
+
+2027-01-01 DMV 原子学习状态迁移：仓库 `202701010003_dmv_atomic_state.sql`；生产 Supabase 实际记录为 `20270102033235_dmv_atomic_state`（UTC）。已验证两个函数为调用者权限、匿名无执行权限、已登录角色有执行权限；不重复应用。
 
 ## 关键业务约束
 
