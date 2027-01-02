@@ -23,7 +23,7 @@ export function DashboardUserStats({ summary }: { summary: SiteAnalyticsSummary 
     { label: "今日访客", value: summary.todayVisitors },
     { label: "今日浏览", value: summary.todayViews },
     { label: "7天访客", value: summary.sevenDayVisitors },
-    { label: "当前在线", value: summary.activeVisitors, kind: "online" },
+    { label: USER_ACTIVITY_LABELS.online, value: summary.activeVisitors, kind: "online" },
     { label: "今日登录", value: activity?.todayLogins, kind: "login" },
     { label: "今日活跃", value: activity?.todayActiveUsers, kind: "today" },
     { label: "今日新增", value: activity?.todayNewUsers, kind: "new" },
@@ -88,14 +88,14 @@ export function DashboardUserStats({ summary }: { summary: SiteAnalyticsSummary 
         {loading ? <p role="status" className="py-4 text-sm text-slate-500">正在读取…</p> : null}
         {failed ? <p role="alert" className="py-4 text-sm text-amber-800">读取失败，请刷新重试或检查权限。</p> : null}
         {detail ? <>
-          {kind === "online" ? <p className="mt-2 text-sm font-bold">已登录用户：{detail.total}　匿名访客：{detail.anonymous}</p> : null}
+          {kind === "online" ? <p className="mt-2 text-sm font-bold">已登录用户：{detail.total}　未登录访客：{detail.anonymous}</p> : null}
           <p className="mt-2 text-xs text-slate-500">更新于 {displayTime(detail.asOf)}（纽约时间）</p>
           {detail.rows.length ? <ul className="mt-2 divide-y divide-slate-100">
             {detail.rows.map((row) => <li key={row.id} className="flex items-center justify-between gap-3 py-3 text-sm">
               <Link className="min-w-0 break-all font-bold text-blue-700" href={`/admin/users?q=${encodeURIComponent(row.id)}`} prefetch={false}>{row.nickname || "未设置昵称"}</Link>
               <div className="shrink-0 text-right">
                 <p>{displayTime(kind === "login" ? row.lastLoginAt : kind === "new" ? row.createdAt : row.lastSeen)}</p>
-                <p className={`text-xs ${row.online ? "text-emerald-700" : "text-slate-500"}`}>{row.online ? "近5分钟活跃" : "近期未在线"}</p>
+                <p className={`text-xs ${row.online ? "text-emerald-700" : "text-slate-500"}`}>{row.online ? "近5分钟活跃" : "近5分钟未活跃"}</p>
               </div>
             </li>)}
           </ul> : <p className="py-4 text-sm text-slate-500">暂无符合条件的注册用户。</p>}

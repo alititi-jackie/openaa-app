@@ -1,6 +1,6 @@
 export const USER_ACTIVITY_LABELS = {
   login: "今日登录用户",
-  online: "当前在线",
+  online: "5分钟活跃",
   new: "今日新增用户",
   today: "今日活跃用户",
   week: "近7天活跃用户",
