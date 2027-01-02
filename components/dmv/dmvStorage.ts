@@ -7,6 +7,7 @@ export const DMV_PRACTICE_PROGRESS_KEY = "openaa_dmv_practice_progress";
 export const DMV_PRACTICE_RESULT_KEY = "openaa_dmv_practice_result";
 export const DMV_EXAM_RESULT_KEY = "openaa_dmv_exam_result";
 export const DMV_QUESTION_STATES_KEY = "openaa_dmv_question_states_v1";
+const DMV_CLEAR_GENERATION_KEY = "openaa_dmv_clear_generation";
 
 export type StoredExamResult = {
   total: number;
@@ -35,6 +36,19 @@ export const EMPTY_QUESTION_STATE: DmvQuestionState = { wrong: false, streak: 0,
 // Never read or migrate unowned legacy keys into a signed-in account.
 export function studyKey(owner: string, key: string) {
   return key + ":" + owner;
+}
+
+export function readClearGeneration(owner: string): number | null {
+  try {
+    const raw = window.localStorage.getItem(studyKey(owner, DMV_CLEAR_GENERATION_KEY));
+    if (raw === null) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) && value >= 0 ? value : null;
+  } catch { return null; }
+}
+
+export function saveClearGeneration(owner: string, value: number) {
+  try { window.localStorage.setItem(studyKey(owner, DMV_CLEAR_GENERATION_KEY), String(value)); } catch {}
 }
 
 function parseQuestionState(value: unknown): DmvQuestionState {
@@ -123,6 +137,10 @@ export function normalizePracticeSession(raw: unknown): DmvPracticeSession | nul
     countOption: typeof record.countOption === "string" ? record.countOption : "20",
     savedAt: toCount(record.savedAt),
   };
+}
+
+export function practiceSessionAfterClear(session: DmvPracticeSession | null, clearedAt: number): DmvPracticeSession | null {
+  return session && (clearedAt === 0 || session.savedAt > clearedAt) ? session : null;
 }
 
 export function readPracticeSession(owner: string): DmvPracticeSession | null {
