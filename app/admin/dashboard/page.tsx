@@ -168,7 +168,7 @@ function SiteAnalyticsCard({ summary }: { summary: SiteAnalyticsSummary }) {
           <span className="ml-auto font-semibold text-slate-600 underline underline-offset-2">统计说明</span>
         </summary>
         <p className="mt-1">近7天和近30天分别为含今天的7个、30个自然日。统计前台页面访问，不包含后台、API 和系统静态资源。</p>
-        <p className="mt-1">活跃用户按已登录账号的前台页面访问去重；当前在线指最近5分钟有访问记录的账号及匿名访客，并非实时连接状态。</p>
+        <p className="mt-1">活跃用户按已登录账号的前台页面访问去重；5分钟活跃统计最近5分钟有前台页面访问记录的已登录用户和未登录访客，后者按浏览器标识估算，并非实时在线人数。</p>
       </details>
     </section>
   );
