@@ -119,13 +119,9 @@ function groupVisibleModules(modules: AdminModule[]): AdminEntryGroup[] {
 function SiteAnalyticsCard({ summary }: { summary: SiteAnalyticsSummary }) {
   return (
     <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-black text-slate-950">访问概览</h2>
-          <Link href="/admin/analytics" className="text-sm font-bold text-blue-700">查看各站流量中心 →</Link>
-          <p className="mt-1 text-sm leading-6 text-slate-600">按纽约时间统计；最近 7 天为含今天的 7 个自然日。统计前台页面访问，不包含后台、API 和系统静态资源。</p>
-        </div>
-        <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-black text-blue-700">最近 7 天访客 {summary.sevenDayVisitors}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-black text-slate-950">访问概览</h2>
+        <Link href="/admin/analytics" className="inline-flex min-h-9 items-center text-sm font-bold text-blue-700">各站流量中心</Link>
       </div>
 
       {summary.state === "error" || summary.state === "missing_config" ? (
@@ -136,7 +132,7 @@ function SiteAnalyticsCard({ summary }: { summary: SiteAnalyticsSummary }) {
 
       <DashboardUserStats summary={summary} />
 
-      <details className="group mt-4 rounded-xl border border-slate-100 bg-slate-50 p-3">
+      <details className="group mt-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
         <summary className="flex min-h-7 cursor-pointer list-none items-center justify-between gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 [&::-webkit-details-marker]:hidden">
           <span className="text-sm font-black text-slate-950">热门页面 Top 10</span>
           <span className="flex shrink-0 items-center gap-2 text-xs font-bold text-slate-500">
@@ -164,6 +160,15 @@ function SiteAnalyticsCard({ summary }: { summary: SiteAnalyticsSummary }) {
         ) : (
           <p className="mt-3 rounded-xl bg-white px-3 py-2 text-sm font-semibold text-slate-500">暂无前台访问记录。</p>
         )}
+      </details>
+      <details className="mt-2 text-xs leading-5 text-slate-500">
+        <summary className="flex min-h-8 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md focus-visible:outline-2 focus-visible:outline-blue-600 [&::-webkit-details-marker]:hidden">
+          <span>按纽约时间统计</span>
+          {summary.state === "ready" && summary.userActivity ? <span>· 蓝色数字可点击查看</span> : null}
+          <span className="ml-auto font-semibold text-slate-600 underline underline-offset-2">统计说明</span>
+        </summary>
+        <p className="mt-1">近7天和近30天分别为含今天的7个、30个自然日。统计前台页面访问，不包含后台、API 和系统静态资源。</p>
+        <p className="mt-1">活跃用户按已登录账号的前台页面访问去重；当前在线指最近5分钟有访问记录的账号及匿名访客，并非实时连接状态。</p>
       </details>
     </section>
   );

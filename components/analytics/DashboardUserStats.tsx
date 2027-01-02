@@ -6,7 +6,7 @@ import type { SiteAnalyticsSummary } from "@/features/analytics/adminQueries";
 import { readUserActivity } from "@/features/analytics/userActivityActions";
 import { USER_ACTIVITY_LABELS, USER_ACTIVITY_PAGE_SIZE, type UserActivityDetail, type UserActivityKind } from "@/features/analytics/userActivity";
 
-const base = "rounded-xl bg-slate-50 px-3 py-2 ring-1 ring-slate-100 text-left";
+const base = "flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-2 text-center";
 const dateTime = new Intl.DateTimeFormat("zh-CN", { timeZone: "America/New_York", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const displayTime = (value: string | null) => value ? dateTime.format(new Date(value)) : "—";
 
@@ -20,14 +20,15 @@ export function DashboardUserStats({ summary }: { summary: SiteAnalyticsSummary 
   const activity = summary.userActivity;
   const ready = summary.state === "ready";
   const stats: { label: string; value: number | undefined; kind?: UserActivityKind; href?: string }[] = [
-    { label: "今日访问人数", value: summary.todayVisitors },
-    { label: "今日浏览量", value: summary.todayViews },
+    { label: "今日访客", value: summary.todayVisitors },
+    { label: "今日浏览", value: summary.todayViews },
+    { label: "7天访客", value: summary.sevenDayVisitors },
     { label: "当前在线", value: summary.activeVisitors, kind: "online" },
-    { label: "今日登录用户", value: activity?.todayLogins, kind: "login" },
-    { label: "今日活跃用户", value: activity?.todayActiveUsers, kind: "today" },
-    { label: "今日新增用户", value: activity?.todayNewUsers, kind: "new" },
-    { label: "近7天活跃用户", value: activity?.sevenDayActiveUsers, kind: "week" },
-    { label: "近30天活跃用户", value: activity?.thirtyDayActiveUsers, kind: "month" },
+    { label: "今日登录", value: activity?.todayLogins, kind: "login" },
+    { label: "今日活跃", value: activity?.todayActiveUsers, kind: "today" },
+    { label: "今日新增", value: activity?.todayNewUsers, kind: "new" },
+    { label: "7天活跃", value: activity?.sevenDayActiveUsers, kind: "week" },
+    { label: "30天活跃", value: activity?.thirtyDayActiveUsers, kind: "month" },
     { label: "总用户数", value: activity?.totalUsers, href: "/admin/users" },
   ];
 
@@ -59,23 +60,22 @@ export function DashboardUserStats({ summary }: { summary: SiteAnalyticsSummary 
   }
 
   return (
-    <div className="mt-4 space-y-3">
+    <div className="mt-2 space-y-2">
       {summary.userActivityUnavailable ? <p className="text-sm text-amber-800">用户活跃统计暂时不可用，请检查数据库迁移及权限。</p> : null}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {stats.map((item) => {
+      <div className="grid grid-cols-3 gap-x-1 gap-y-1 sm:grid-cols-5">
+        {stats.map((item, index) => {
           const itemKind = item.kind;
           const interactive = ready && activity !== null && (itemKind || item.href);
+          const cell = `${base} ${index < 5 ? "sm:border-b sm:border-slate-100" : ""}`;
           const content = <>
-            <p className="text-xs font-bold text-slate-500">{item.label}</p>
-            <p className={`mt-1 text-xl font-black ${interactive ? "text-blue-700" : "text-slate-950"}`}>{ready ? item.value ?? "—" : "—"}</p>
-            {interactive ? <p className="text-xs font-semibold text-blue-700">{itemKind && kind === itemKind ? "收起" : "查看"}</p> : null}
+            <span className="text-xs font-semibold leading-4 text-slate-500">{item.label}</span>
+            <span className={`max-w-full break-all text-lg font-black leading-6 tabular-nums sm:text-xl ${interactive ? "text-blue-700" : "text-slate-950"}`}>{ready ? item.value ?? "—" : "—"}</span>
           </>;
-          if (interactive && itemKind) return <button key={item.label} type="button" className={`${base} ${kind === itemKind ? "ring-2 ring-blue-600" : "hover:bg-blue-50"}`} aria-expanded={kind === itemKind} aria-controls={kind === itemKind ? "dashboard-user-activity" : undefined} onClick={() => kind === itemKind ? close() : void load(itemKind, 1)}>{content}</button>;
-          if (interactive && item.href) return <Link key={item.label} href={item.href} prefetch={false} className={`${base} hover:bg-blue-50`}>{content}</Link>;
-          return <div key={item.label} className={base}>{content}</div>;
+          if (interactive && itemKind) return <button key={item.label} type="button" className={`${cell} cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-blue-600 ${kind === itemKind ? "bg-blue-50 ring-1 ring-inset ring-blue-500" : "hover:bg-slate-50"}`} aria-expanded={kind === itemKind} aria-controls={kind === itemKind ? "dashboard-user-activity" : undefined} onClick={() => kind === itemKind ? close() : void load(itemKind, 1)}>{content}</button>;
+          if (interactive && item.href) return <Link key={item.label} href={item.href} prefetch={false} className={`${cell} rounded-md hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600`}>{content}</Link>;
+          return <div key={item.label} className={cell}>{content}</div>;
         })}
       </div>
-      <p className="text-xs leading-5 text-slate-500">活跃用户按已登录账号的前台页面访问去重；当前在线指最近5分钟有访问记录的账号及匿名访客，并非实时连接状态。</p>
 
       {kind ? <section id="dashboard-user-activity" className="rounded-xl border border-slate-200 p-3" aria-busy={loading}>
         <div className="flex flex-wrap items-center justify-between gap-2">
