@@ -277,19 +277,19 @@ export async function getAdminNewsPermissions(): Promise<AdminNewsPermissions> {
   return { viewNews, createNews, editNews, publishNews, deleteNews, manageNewsCategories };
 }
 
-export async function getAdminNewsData(params: { status?: NewsStatus | "all"; categoryId?: string; q?: string } = {}) {
+export async function getAdminNewsData(params: { status?: NewsStatus | "all"; categoryId?: string; q?: string; page?: number } = {}) {
   const supabase = await createSupabaseServerClient();
   const permissions = await getAdminNewsPermissions();
   const categoriesFallback = fallbackNewsCategories();
   const emptyCounts: AdminNewsCategoryCounts = { total: 0, byCategoryId: {} };
 
   if (!supabase) {
-    return { state: "missing_config" as const, permissions, categories: categoriesFallback, posts: [] as AdminNewsPost[], categoryCounts: emptyCounts };
+    return { state: "missing_config" as const, permissions, categories: categoriesFallback, posts: [] as AdminNewsPost[], postTotal: 0, categoryCounts: emptyCounts };
   }
 
   const canRead = permissions.viewNews || permissions.createNews || permissions.editNews || permissions.publishNews || permissions.deleteNews;
   if (!canRead) {
-    return { state: "ready" as const, permissions, categories: categoriesFallback, posts: [] as AdminNewsPost[], categoryCounts: emptyCounts };
+    return { state: "ready" as const, permissions, categories: categoriesFallback, posts: [] as AdminNewsPost[], postTotal: 0, categoryCounts: emptyCounts };
   }
 
   const [categories, posts] = await Promise.all([readAdminCategories(supabase), readAdminPosts(supabase, params)]);
@@ -302,6 +302,7 @@ export async function getAdminNewsData(params: { status?: NewsStatus | "all"; ca
     permissions,
     categories: categoryList,
     posts: posts.data.map(post => ({ ...post, viewCount: counts[post.id] ?? null })),
+    postTotal: posts.total ?? 0,
     categoryCounts: categoryCounts.data,
     error: categories.error ?? posts.error ?? categoryCounts.error,
   };
@@ -317,15 +318,18 @@ async function readAdminCategories(supabase: SupabaseServerClient): Promise<News
   return { state: "ready", data: ((data ?? []) as NewsCategoryRecord[]).map(mapNewsCategory) };
 }
 
-async function readAdminPosts(supabase: SupabaseServerClient, params: { status?: NewsStatus | "all"; categoryId?: string; q?: string }): Promise<NewsQueryResult<AdminNewsPost[]>> {
+async function readAdminPosts(supabase: SupabaseServerClient, params: { status?: NewsStatus | "all"; categoryId?: string; q?: string; page?: number }): Promise<NewsQueryResult<AdminNewsPost[]>> {
+  const page = Math.max(1, Math.min(10000, Math.floor(params.page ?? 1) || 1));
+  const offset = (page - 1) * ADMIN_NEWS_LIMIT;
   let query = supabase
     .from("news_posts")
-    .select(newsPostSelect)
+    .select(newsPostSelect, { count: "exact" })
     .order("is_pinned", { ascending: false })
     .order("pinned_order", { ascending: true })
     .order("published_at", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false })
-    .limit(ADMIN_NEWS_LIMIT);
+    .order("id", { ascending: true })
+    .range(offset, offset + ADMIN_NEWS_LIMIT - 1);
 
   if (params.status && params.status !== "all") {
     query = query.eq("status", params.status);
@@ -333,11 +337,12 @@ async function readAdminPosts(supabase: SupabaseServerClient, params: { status?:
     query = query.neq("status", "deleted");
   }
   if (params.categoryId) query = query.eq("category_id", params.categoryId);
-  if (params.q) query = query.or(`title.ilike.%${params.q}%,slug.ilike.%${params.q}%`);
+  const q = sanitizeSearchTerm(params.q ?? "").replace(/[\\"]/g, " ").trim();
+  if (q) query = query.or(`title.ilike.%${q}%,slug.ilike.%${q}%`);
 
-  const { data, error } = await query;
+  const { data, error, count } = await query;
   if (error) return errorResult([], error.message);
-  return { state: "ready", data: ((data ?? []) as unknown as NewsPostRecord[]).map(mapNewsPostToAdmin) };
+  return { state: "ready", data: ((data ?? []) as unknown as NewsPostRecord[]).map(mapNewsPostToAdmin), total: count ?? 0 };
 }
 
 async function readAdminCategoryCounts(supabase: SupabaseServerClient, categories: NewsCategory[]): Promise<NewsQueryResult<AdminNewsCategoryCounts>> {
