@@ -12,8 +12,8 @@ alter table public.profiles enable row level security;
 create policy read_profiles on public.profiles for select using (current_setting('test.users',true) = 'yes');
 grant select on public.profiles to authenticated;
 create function public.is_admin() returns boolean language sql as $$ select current_setting('test.admin',true) = 'yes' $$;
-create function public.has_admin_permission(text) returns boolean language sql as $$ select current_setting('test.users',true) = 'yes' $;
-create function public.has_admin_module(text) returns boolean language sql as $ select current_setting('test.module',true) = 'yes' $;
+create function public.has_admin_permission(text) returns boolean language sql as $$ select current_setting('test.users',true) = 'yes' $$;
+create function public.has_admin_module(text) returns boolean language sql as $$ select current_setting('test.module',true) = 'yes' $$;
 grant usage on schema public to authenticated, anon;
 `);
 for (const name of ['025_add_site_page_views.sql','030_analytics_summary.sql','031_restrict_page_view_inserts.sql','033_unified_analytics.sql','202701010001_dashboard_user_activity.sql']) {
